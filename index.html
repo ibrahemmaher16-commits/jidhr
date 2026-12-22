@@ -3464,6 +3464,66 @@ html .rb-swatch{ width:44px!important; height:44px!important; min-width:44px!imp
 html .tw-back, html .rd-tool, html #view-notebook .kb-link, html #rbStationCard.rb-slim .rb-station-badge{ min-height:44px!important; min-width:44px!important; display:inline-flex!important; align-items:center!important; }
 html #view-book .bk-save-btn{ min-width:56px!important; min-height:44px!important; justify-content:center!important; }
 
+/* V24 — توسيع مساحة القراءة في القارئ + توحيد الكروت وتناسق الشاشات في الـ٣ ثيمات */
+html .rb-top{ padding:4px 10px!important; border-radius:14px!important; margin:4px 10px 0!important; border:1px solid var(--jz-line)!important; }
+html body.rb-reading .rb-prog{ margin-inline:0!important; padding:2px 14px 4px!important; border-bottom:0!important; position:static!important; }
+html .rb-prog-row{ padding:2px 0!important; margin-top:0!important; font-size:11.5px!important; line-height:16px!important; justify-content:center!important; }
+html .rb-prog-marks{ height:5px!important; margin-top:-4px!important; }
+html .rb-prog-row-2:empty{ display:none!important; }
+html .rb-station{
+  margin:4px 10px 0!important; padding:2px 0!important;
+  flex-wrap:nowrap!important; gap:4px!important; align-items:center!important;
+}
+html .rb-station-badge{
+  padding:0 8px!important; font-size:11.5px!important; line-height:16px!important;
+  white-space:nowrap!important; flex:0 0 auto!important;
+}
+html .rb-station-num{
+  font-size:11.5px!important; line-height:16px!important; white-space:nowrap!important;
+  overflow:hidden!important; text-overflow:ellipsis!important; min-width:0!important; flex:1 1 auto!important;
+}
+html .rb-station .flex-row{ gap:4px!important; flex:0 0 auto!important; }
+html .rb-station .flex-row .btn{ padding:0 7px!important; font-size:11.5px!important; white-space:nowrap!important; }
+html .rb-paper{
+  margin:6px 10px 0!important; padding:14px 16px 16px!important;
+  border-radius:16px!important; box-shadow:var(--jz-el-1)!important;
+}
+html .rb-chap-label{ margin-bottom:8px!important; font-size:13px!important; line-height:18px!important; }
+html .rb-pager{ padding:8px 10px 0!important; }
+html .rb-jump{ padding:6px 10px 0!important; }
+html .rb-hint{ padding:6px 14px 10px!important; font-size:11.5px!important; line-height:17px!important; opacity:.82; }
+
+/* توحيد الشاشة الرئيسية (الشجرة) وحصادي ببطاقات هادئة متناسقة */
+html #view-tree{ padding:10px 0 18px!important; }
+html #view-tree .home-hero{
+  margin:0 14px 12px!important; padding:18px 16px 16px!important;
+  background:var(--jz-paper-2)!important; border:1px solid var(--jz-line)!important;
+  border-radius:18px!important; box-shadow:var(--jz-el-1)!important;
+}
+html #view-tree .hh-cover .book-svg-wrap,
+html #view-book .bk-cover .book-svg-wrap{
+  border-radius:10px!important; overflow:hidden!important;
+  box-shadow:0 8px 20px -10px rgba(27,23,18,.32)!important;
+}
+html #view-tree .tw-sec{
+  margin:0 14px 10px!important; padding:14px 16px!important;
+  background:var(--jz-paper-2)!important; border:1px solid var(--jz-line)!important;
+  border-radius:16px!important;
+}
+html #view-tree .tw-cta{
+  background:var(--jz-paper)!important; min-height:48px!important;
+  border:1px solid var(--jz-line-2)!important; font-weight:700!important;
+}
+html #view-stats .card{
+  background:var(--jz-paper-2)!important; border:1px solid var(--jz-line)!important;
+  border-radius:16px!important; box-shadow:none!important;
+}
+html #view-stats .t-display{ font-family:var(--jz-ui)!important; font-size:26px!important; line-height:34px!important; font-weight:700!important; color:var(--jz-ink)!important; }
+html #view-stats .t-h2{ font-family:var(--jz-ui)!important; color:var(--jz-ink)!important; }
+html #view-stats .t-meta{ color:var(--jz-ink-2)!important; }
+html .topbar{ background:var(--jz-paper)!important; border-bottom:1px solid var(--jz-line)!important; }
+html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-line)!important; }
+
   </style>
   <!-- v319 — جسر الثيم: طبقة التصميم بتعرّف --jz-* مرة واحدة على :root بقيم نهارية،
        فكان الوضع الليلي بيتغيّر في الحالة (data-theme=night) لكن الشاشة تفضل ورق فاتح.
@@ -3476,6 +3536,9 @@ html #view-book .bk-save-btn{ min-width:56px!important; min-height:44px!importan
       --jz-brand:#1F4E3E; --jz-brand-ink:#183E31; --jz-on-brand:#FBF6EA;
       --jz-coffee:#7A4A1E; --jz-coffee-2:rgba(122,74,30,.12); --jz-gold:#A87424;
       --jz-el-1:0 1px 2px rgba(62,42,18,.08), 0 8px 20px -14px rgba(62,42,18,.16);
+      --bg:#EFE4CC; --surface:#F6EEDB; --subtle:#E7D9BC; --reading-bg:#F6EEDB;
+      --ink:#2B2115; --muted:#6B5B47; --border:rgba(92,66,34,.16); --border-strong:rgba(92,66,34,.28);
+      --primary:#1F4E3E; --accent:#7A4A1E;
     }
     html[data-theme="night"]{
       --jz-paper:#111615; --jz-paper-2:#18201E;
@@ -3484,6 +3547,9 @@ html #view-book .bk-save-btn{ min-width:56px!important; min-height:44px!importan
       --jz-brand:#2F7A61; --jz-brand-ink:#3A8D71; --jz-on-brand:#F3F8F5;
       --jz-coffee:#D99B66; --jz-coffee-2:rgba(217,155,102,.14); --jz-gold:#E3B962;
       --jz-el-1:0 1px 2px rgba(0,0,0,.45), 0 10px 24px -14px rgba(0,0,0,.65);
+      --bg:#111615; --surface:#18201E; --subtle:#202B28; --reading-bg:#18201E;
+      --ink:#EAE4D7; --muted:#A6B0AA; --border:#273330; --border-strong:#3A4B46;
+      --primary:#2F7A61; --accent:#D99B66;
     }
   </style>
 </head>
@@ -10118,7 +10184,7 @@ html #view-book .bk-save-btn{ min-width:56px!important; min-height:44px!importan
 
           <div class="rb-station" id="rbStationCard" aria-expanded="true" onclick="rbStationTap(event)">
             <button type="button" class="rb-station-badge" style="border:0;background:transparent;padding:0;font:inherit;color:inherit;cursor:pointer;min-height:44px;" onclick="rbStPrevOpen(${Number(st.num)})" aria-label="معاينة المحطة ${toArNum(st.num)}">${RB_PIN_SVG}المحطة ${toArNum(st.num)}${(bookStationRanges(b) || []).length > 1 ? " من " + toArNum((bookStationRanges(b) || []).length) : ""}</button>
-            <span class="rb-station-num"${st.label ? ` title="${escapeHTML(st.label)}"` : ""}>‏${st.label ? escapeHTML(st.label.length > 40 ? st.label.slice(0, 40).replace(/\s+\S*$/, "") + "…" : st.label) : stationRangeLabel(b, st)}‏</span>
+            <span class="rb-station-num"${st.label ? ` title="${escapeHTML(st.label)}"` : ""}>‏${st.label ? escapeHTML(st.label.length > 40 ? st.label.slice(0, 40).replace(/\s+\S*$/, "") + "…" : st.label) : stationRangeLabel(b, st).replace(" إلى ", "–")}‏</span>
             ${st.done
               ? `<span style="color:var(--success)">بخلاصة</span>`
               : `<span class="flex-row" style="gap:6px;flex:0 0 auto;">
