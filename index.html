@@ -2198,7 +2198,7 @@
     #rbBody .rb-fnbox::before{ content: ""; position: absolute; top: -8px; right: 0; left: 0; height: 1px; background: var(--border); }
     /* V24 — الحاشية أصغر بـ٨٠٪ لكن ارتفاع سطرها مضبوط عشان علبة السطر تفضل بنفس ارتفاع المتن،
        فتقسيم الصفحات مايتغيّرش. وقت القياس بنرجعها لمقاس المتن بالكامل. */
-    #rbBody .rb-fnbox p.rb-fn{ font-size: max(12px, .8em); line-height: 2.5625; }
+    #rbBody .rb-fnbox p.rb-fn{ font-size: max(12px, calc(1em * var(--rb-fn-scale, 0.82))); line-height: var(--rb-fn-lh, 2.5); }
     #rbBody.rb-no-fnstyle .rb-fnbox p.rb-fn{ font-size: 1em !important; line-height: var(--reading-lh, 2.05) !important; }
     html[data-theme="night"] #rbBody p.rb-fn{ color: #9DB0A6; }
     html[data-theme="night"] .wd-cta.is-second{ background:transparent; color:#7FCBAE; border-color:#7FCBAE; }
@@ -3504,6 +3504,28 @@ html .kb-book-acts{ display:flex!important; flex-wrap:wrap!important; gap:6px!im
 html .kb-book-acts .btn, html .kb-book-acts .kb-link, html .kb-book-acts .kb-danger{ min-height:44px!important; padding:0 12px!important; font-size:13px!important; }
 html .kb-edit-form{ padding:12px!important; border-radius:14px!important; border:1px solid var(--jz-line-2)!important; background:var(--jz-paper-2)!important; margin:6px 0 14px!important; display:flex; flex-direction:column; gap:8px; }
 html .bk-remind{ padding:12px 14px!important; border-radius:14px!important; border:1px dashed var(--jz-line-2)!important; background:var(--jz-paper-2)!important; margin-bottom:12px!important; }
+/* Wave 2 — وضع القراءة الغامر (Focus Mode) + شريط التقدّم الرفيع + اختصارات لوحة المفاتيح */
+body.rb-focus .rb-top,
+body.rb-focus .rb-prog,
+body.rb-focus .rb-station,
+body.rb-focus .rb-pager,
+body.rb-focus .rb-jump,
+body.rb-focus .rb-chap-nav,
+body.rb-focus .rb-hint,
+body.rb-focus .rb-nextst{ opacity:0!important; height:0!important; min-height:0!important; margin:0!important; padding:0!important; border:0!important; overflow:hidden!important; pointer-events:none!important; }
+body.rb-focus .rb-paper{ margin-top:8px!important; padding-bottom:34px!important; }
+body.rb-bars-hidden .rb-readline, body.rb-focus .rb-readline{ opacity:1!important; height:3px; background:var(--jz-line); }
+body.rb-bars-hidden .rb-readline span, body.rb-focus .rb-readline span{ opacity:.85; transition:width .22s ease; }
+.rb-focus-foot{ position:fixed; inset-inline:16px; bottom:6px; z-index:59; display:flex; justify-content:space-between; align-items:center; gap:10px; font-family:var(--font-ui); font-size:11px; color:var(--muted); opacity:0; pointer-events:none; transition:opacity .25s ease; font-variant-numeric:tabular-nums; }
+body.rb-focus .rb-focus-foot{ opacity:.78; }
+body.rb-black .rb-focus-foot{ color:#9C978C; }
+.rb-focus-foot > span{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:54%; }
+.rb-kbd-grid{ display:grid; grid-template-columns:1fr; gap:8px; margin:10px 0 4px; }
+.rb-kbd-row{ display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 10px; border-radius:10px; background:var(--jz-paper-2); border:1px solid var(--jz-line); font-size:13.5px; color:var(--jz-ink); }
+.rb-kbd{ display:inline-flex; align-items:center; justify-content:center; min-width:30px; height:26px; padding:0 8px; border-radius:7px; border:1px solid var(--jz-line-2); background:var(--jz-paper); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; font-weight:700; color:var(--jz-ink); direction:ltr; }
+.rb-st-left{ margin-inline-start:8px; font-size:11.2px; color:var(--muted); font-weight:600; }
+.rb-st-left:empty{ display:none; }
+html .rb-prog-row-2{ padding-bottom:4px!important; gap:6px; flex-wrap:wrap; }
 
 /* V24 — توسيع مساحة القراءة في القارئ + توحيد الكروت وتناسق الشاشات في الـ٣ ثيمات */
 html .rb-top{ padding:4px 10px!important; border-radius:14px!important; margin:4px 10px 0!important; border:1px solid var(--jz-line)!important; }
@@ -4745,7 +4767,7 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
         readingLog: [], // { id, date: 'YYYY-MM-DD', bookId, fromPage, toPage, pagesRead, timestamp }
         readerThemes: [], // [{ name, prefs }] سمّات قراءة محفوظة
         termsOnMigrated: false,
-        readerPrefs: { size: 20, lh: 2.05, para: 0.78, font: "amiri", margin: 16, align: "justify", bg: "", warmth: 0, brightness: 0, terms: true, wordSpace: 0, autoNight: false, turn: "instant" },
+        readerPrefs: { size: 20, lh: 2.05, para: 0.78, font: "amiri", margin: 16, align: "justify", bg: "", warmth: 0, brightness: 0, terms: true, wordSpace: 0, autoNight: false, turn: "instant", fnScale: 0.82 },
         bookPrefs: {}, // { bookId: { size, lh, ... } } تخصيص لكل كتاب
         perBookPrefs: false,
         autoWarm: false,
@@ -4755,6 +4777,8 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
         uiScale: "md",
         lastBundleAt: 0,
         pagesPerMinute: 0,
+        readingWpm: 0,
+        readingWpmSamples: 0,
         bestStreak: 0,
         dailyGoal: { type: "pages", value: 10 },
         timer: null,
@@ -5122,7 +5146,8 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
               turn: ["instant", "slide", "fade"].includes(g.turn) ? g.turn : "instant",
               /* b184 — readMode وasSpeed كانوا بيسقطوا في الـhydrate */
               readMode: ["auto", "pages", "scroll"].includes(g.readMode) ? g.readMode : undefined,
-              asSpeed: (Number(g.asSpeed) >= 0 && Number(g.asSpeed) <= 2) ? Math.round(Number(g.asSpeed)) : undefined
+              asSpeed: (Number(g.asSpeed) >= 0 && Number(g.asSpeed) <= 2) ? Math.round(Number(g.asSpeed)) : undefined,
+              fnScale: (Number(g.fnScale) >= 0.65 && Number(g.fnScale) <= 1.05) ? Number(g.fnScale) : 0.82
             };
           })(),
           /* b202 — علامة إن هجرة terms اشتغلت مرة واحدة (مش تفضيل) */
@@ -5161,6 +5186,7 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
               if (["instant", "slide", "fade"].includes(g.turn)) o.turn = g.turn;
               if (["auto", "pages", "scroll"].includes(g.readMode)) o.readMode = g.readMode;
               if (Number(g.asSpeed) >= 0 && Number(g.asSpeed) <= 2) o.asSpeed = Math.round(Number(g.asSpeed));
+              if (Number(g.fnScale) >= 0.65 && Number(g.fnScale) <= 1.05) o.fnScale = Number(g.fnScale);
               out[String(k)] = o;
             });
             return out;
@@ -5168,6 +5194,8 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
           perBookPrefs: p.perBookPrefs === true,
           autoWarm: p.autoWarm === true,
           pagesPerMinute: Number(p.pagesPerMinute) > 0 ? Number(p.pagesPerMinute) : 0,
+          readingWpm: (Number(p.readingWpm) >= 80 && Number(p.readingWpm) <= 450) ? Math.round(Number(p.readingWpm)) : 0,
+          readingWpmSamples: Number(p.readingWpmSamples) > 0 ? Math.floor(Number(p.readingWpmSamples)) : 0,
           schemaVersion: SCHEMA_VERSION,
           logMonthly: Array.isArray(p.logMonthly) ? p.logMonthly.filter(x => x && typeof x.month === "string").slice(0, 200) : [],
           bestStreak: Number(p.bestStreak) > 0 ? Math.floor(Number(p.bestStreak)) : 0,
@@ -8879,12 +8907,89 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
     }
     const RB_WPM = 200; /* V23.54 — معدل قراءة معقول للنص العربي (كلمة/دقيقة) */
     const RB_CPW = 5.5; /* متوسط حروف الكلمة العربية */
+    /* Wave 2 — سرعة قراءة متكيّفة: تستخدم السرعة المعايَرة تلقائيًا بعد عينتين طبيعيتين على الأقل */
+    let rbPaceMark = null;
+    function rbEffectiveWpm() {
+      const w = Number(state && state.readingWpm) || 0;
+      const n = Number(state && state.readingWpmSamples) || 0;
+      if (w >= 85 && w <= 440 && n >= 2) return Math.round(w);
+      return RB_WPM;
+    }
+    function rbPaceReset(bookId, page) {
+      const bid = bookId || (typeof rbBookId !== "undefined" ? rbBookId : "");
+      const pg = Number(page || (typeof rbPage !== "undefined" ? rbPage : 1)) || 1;
+      rbPaceMark = bid ? { bookId: bid, page: pg, at: Date.now() } : null;
+    }
+    function rbPaceTrack(bookId, fromPage, toPage) {
+      try {
+        if (!bookId || (typeof rbPeek !== "undefined" && rbPeek)) return;
+        const now = Date.now();
+        if (!rbPaceMark || rbPaceMark.bookId !== bookId) { rbPaceMark = { bookId: bookId, page: toPage, at: now }; return; }
+        const step = Number(toPage) - Number(rbPaceMark.page);
+        if (step <= 0 || step > 2) { rbPaceMark = { bookId: bookId, page: toPage, at: now }; return; }
+        const mins = (now - rbPaceMark.at) / 60000;
+        const b = getBookById(bookId);
+        const chars = b ? charsBetween(b, rbPaceMark.page, Number(toPage) - 1) : 0;
+        rbPaceMark = { bookId: bookId, page: toPage, at: now };
+        if (chars < 160 || mins < 0.1 || mins > 6) return;
+        const sample = (chars / RB_CPW) / mins;
+        if (sample < 75 || sample > 460) return;
+        const prev = Number(state.readingWpm) >= 80 ? Number(state.readingWpm) : RB_WPM;
+        const next = Math.max(85, Math.min(440, Math.round(prev * 0.72 + sample * 0.28)));
+        state.readingWpm = next;
+        state.readingWpmSamples = (Number(state.readingWpmSamples) || 0) + 1;
+        persist(false);
+        const remMin = document.getElementById("rbRemainMin");
+        if (remMin && b) remMin.textContent = "‏" + rbMinutesLeft(b) + "‏";
+        const chapLeft = document.getElementById("rbChapLeft");
+        if (chapLeft) chapLeft.textContent = "‏" + rbChapLeftText() + "‏";
+        const stLeft = document.getElementById("rbStLeft");
+        if (stLeft && b) stLeft.textContent = rbStationLeftText(b);
+        try { rbSyncFocusFoot(); } catch (eF) {}
+      } catch (e) {}
+    }
+    function rbPaceClear() {
+      state.readingWpm = 0;
+      state.readingWpmSamples = 0;
+      rbPaceReset();
+      persist(true);
+      try {
+        const b = getBookById(rbBookId);
+        const remMin = document.getElementById("rbRemainMin");
+        if (remMin && b) remMin.textContent = "‏" + rbMinutesLeft(b) + "‏";
+        const chapLeft = document.getElementById("rbChapLeft");
+        if (chapLeft) chapLeft.textContent = "‏" + rbChapLeftText() + "‏";
+        const stLeft = document.getElementById("rbStLeft");
+        if (stLeft && b) stLeft.textContent = rbStationLeftText(b);
+        rbSyncFocusFoot();
+        rbRenderPrefs();
+      } catch (e) {}
+      toast("رجعت السرعة للافتراضي (٢٠٠ كلمة/دقيقة)");
+    }
+    function rbStationLeftText(b) {
+      try {
+        const bk = b || getBookById(rbBookId);
+        if (!bk) return "";
+        const st = rbStationOf(bk, rbPage);
+        if (!st || !st.to) return "";
+        const total = getBookTotalPages(bk) || (rbTextOf(bk) || {}).pageCount || bk.pages || 1;
+        const to = Math.min(Number(st.to) || rbPage, total);
+        if (to < rbPage) return "";
+        const chars = charsBetween(bk, rbPage, to);
+        if (chars <= 0) return "";
+        const mins = Math.max(1, minutesFor(chars));
+        if (to <= rbPage && chars < 200) return "آخر المحطة";
+        /* لو باقي المحطة نفس باقي الكتاب تقريبًا، مانكرّرش */
+        if (Math.abs(mins - Math.max(1, rbMinutesLeftNum(bk))) <= 2) return "";
+        return "باقي " + jzTimeSpan(mins) + " في المحطة";
+      } catch (e) { return ""; }
+    }
     /* b178 — نموذج واحد للدقايق في التطبيق كله: من طول النص مش من عدد الصفحات.
        الصفحة مش وحدة زمن ثابتة (خط ١٦ وخط ٣٤ على نفس النص مختلفين تمامًا). */
     function minutesFor(chars) {
       const c = Number(chars) || 0;
       if (!(c > 0)) return 0;
-      return Math.max(1, Math.round((c / RB_CPW) / RB_WPM));
+      return Math.max(1, Math.round((c / RB_CPW) / rbEffectiveWpm()));
     }
     /* حروف مدى صفحات من متن الكتاب المحمّل (القارئ دايمًا محمّل عنده المتن) */
     function charsBetween(b, from, to) {
@@ -9249,6 +9354,7 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
       const total = b.pages || 0;
       let start = (rp && rp.page) ? rp.page : (bp ? Math.min(total, (bp.currentPage || 0) + 1) : 1);
       rbPage = Math.max(1, Math.min(total || 1, start));
+      try { rbPaceReset(bookId, rbPage); } catch (eP) {}
       /* V24 — نفس الصفحة المحفوظة؟ نرجّع نفس الشريحة اللي وقف عندها جوّاها */
       rbSub = 0; rbSubTotal = 1;
       rbSubPending = (!rbCont && rp && Number(rp.page) === rbPage && Number(rp.sub) > 0) ? Number(rp.sub) : -1;
@@ -9798,10 +9904,11 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
       let el = ps[0];
       for (let i = 0; i < ps.length; i++) { if (Number(ps[i].dataset.pi) >= pi) { el = ps[i]; break; } }
       const abs = el.getBoundingClientRect().top + window.pageYOffset;
-      const y = Math.max(0, Math.round(abs - rbContLine() + (Number(off) || 0)));
-      rbContBusy = Date.now() + 260;
+      /* Wave 2: when off===0, +4px places el.top at rbContLine()-4 (still 4px below topbar, well inside rbContLine()+8 threshold) */
+      const y = Math.max(0, Math.round(abs - rbContLine() + (Number(off) > 0 ? Number(off) : 4)));
+      rbContBusy = Date.now() + 420;
       rbContTracked = { pi: Number(pi) || 1, off: Number(off) || 0 };
-      rbContTrackedLock = Date.now() + 900;
+      rbContTrackedLock = Date.now() + 1000;
       rbHardScroll(y);
     }
     function rbContPct(pi) {
@@ -9843,6 +9950,8 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
       if (remMin) remMin.textContent = "‏" + rbMinutesLeft(b) + "‏";
       const chapLeft = document.getElementById("rbChapLeft");
       if (chapLeft) chapLeft.textContent = "‏" + rbChapLeftText() + "‏";
+      const stLeft = document.getElementById("rbStLeft");
+      if (stLeft) stLeft.textContent = rbStationLeftText(b);
       const inp = document.getElementById("rbJumpIn");
       if (inp && document.activeElement !== inp) inp.value = rbPageLabel(b, rbPage);
       const bm = document.querySelector(".rb-top .rb-bm");
@@ -9850,6 +9959,7 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
       if (bm) { bm.classList.toggle("on", on); bm.setAttribute("aria-pressed", on ? "true" : "false"); }
       rbSyncStationChip();
       try { rbCtrlSync(); } catch (e) { console.warn("catch@8385 rbSyncContToolbar", e); }
+      try { rbSyncFocusFoot(); } catch (eF) {}
     }
     function rbSyncStationChip() {
       const b = getBookById(rbBookId);
@@ -9875,6 +9985,7 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
     }
     function rbContGoTo(pi, off) {
       rbPage = pi;
+      try { rbPaceReset(); } catch (eP) {}
       /* V24 — أثناء «الاطلاع» ما بنكتبش الموضع الأصلي، وإلا الريلود يضيّعه */
       const _peeking = (typeof rbPeek !== "undefined" && rbPeek) || (typeof rbPeekExiting !== "undefined" && rbPeekExiting);
       if (!_peeking) {
@@ -9886,7 +9997,7 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
       const bp = getBookProg(rbBookId);
       const total = b ? (getBookTotalPages(b) || b.pages || 0) : 0;
       const transient = rbTransientJump && (Date.now() - rbTransientJump < 6000);
-      if (!transient && pi > bp.currentPage && pi <= total) { bpSetPage(bp, pi); bp.started = true; bp.lastAt = Date.now(); }
+      if (!transient && !_peeking && pi > bp.currentPage && pi <= total) { bpSetPage(bp, pi); bp.started = true; bp.lastAt = Date.now(); }
       persist(true);
       rbContScrollTo(pi, Number(off) || 0);
       rbSyncContToolbar();
@@ -9894,6 +10005,7 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
     function rbContRestore() {
       const b = getBookById(rbBookId);
       if (!b) return;
+      if (window.__rbPendingJump && window.__rbPendingJump.bookId === b.id && Date.now() < window.__rbPendingJump.until) return;
       const pos = (state.readPos && state.readPos[b.id]) || {};
       const loC = rbRange ? Math.max(1, rbRange.from) : 1;
       const hiC = rbRange ? Math.min(rbContTotal(), rbRange.to) : rbContTotal();
@@ -10039,7 +10151,7 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
       if (!rbCont || curView !== "readbook") return;
       if (Date.now() < rbContBusy) return;
       const cy = window.pageYOffset;
-      if (cy < rbLastScrollY - 14 && document.body.classList.contains("rb-bars-hidden")) rbShowBars();
+      if (cy < rbLastScrollY - 14 && document.body.classList.contains("rb-bars-hidden") && !document.body.classList.contains("rb-focus")) rbShowBars();
       else if (cy > rbLastScrollY + 60 && rbLastScrollY > 0) rbArmBarsHide();
       rbLastScrollY = cy;
       if (!rbContRaf) {
@@ -10047,7 +10159,12 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
           rbContRaf = 0;
           const p = rbContReadPos();
           if (Date.now() > rbContTrackedLock) rbContTracked = p;
-          if (p.pi !== rbPage) { rbPage = p.pi; rbAutoTouch(); }
+          if (p.pi !== rbPage) {
+            const _prevP = rbPage;
+            rbPage = p.pi;
+            rbAutoTouch();
+            rbPaceTrack(rbBookId, _prevP, rbPage);
+          }
           rbSyncContToolbar();
         });
       }
@@ -10236,7 +10353,7 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
               <span id="rbRemainMin">‏${rbMinutesLeft(b)}‏</span>
               <span id="rbSegHint" style="font-weight:700;display:none;"></span>
             </div>
-            <div class="rb-prog-row rb-prog-row-2"><span id="rbChapLeft">‏${rbChapLeftText()}‏</span><span id="rbSessInline" class="rb-sess-in"></span>${rbRange ? `<button type="button" id="rbRangeChip" class="rb-chip" style="margin-inline-start:auto;min-height:28px;padding:2px 9px;font-size:11.6px;font-weight:700;" onclick="rbRangeChipTap(event)" aria-label="ارجع لشريط المدى">المدى ${toArNum(Math.max(0, Math.min(100, Math.round(((Math.max(rbRange.from, Math.min(rbRange.to, rbPage)) - rbRange.from + 1) / Math.max(1, rbRange.to - rbRange.from + 1)) * 100))))}٪</button>` : ""}</div>
+            <div class="rb-prog-row rb-prog-row-2"><span id="rbChapLeft">‏${rbChapLeftText()}‏</span><span id="rbStLeft" class="rb-st-left">${rbStationLeftText(b)}</span><span id="rbSessInline" class="rb-sess-in"></span>${rbRange ? `<button type="button" id="rbRangeChip" class="rb-chip" style="margin-inline-start:auto;min-height:28px;padding:2px 9px;font-size:11.6px;font-weight:700;" onclick="rbRangeChipTap(event)" aria-label="ارجع لشريط المدى">المدى ${toArNum(Math.max(0, Math.min(100, Math.round(((Math.max(rbRange.from, Math.min(rbRange.to, rbPage)) - rbRange.from + 1) / Math.max(1, rbRange.to - rbRange.from + 1)) * 100))))}٪</button>` : ""}</div>
           </div>
 
           <div class="rb-station" id="rbStationCard" aria-expanded="true" onclick="rbStationTap(event)">
@@ -10334,12 +10451,13 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
             <button type="button" class="rb-ctrl-tool" onclick="rbCtrlAct('search')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg><span>بحث</span></button>
             <button type="button" class="rb-ctrl-tool" onclick="rbCtrlAct('index')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"></path></svg><span>الفهرس</span></button>
             <button type="button" class="rb-ctrl-tool" data-ctrl="mark" onclick="rbCtrlAct('mark')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v17l-6-4.2L6 21z"></path></svg><span>إشارة</span></button>
+            <button type="button" class="rb-ctrl-tool" data-ctrl="focus" onclick="rbCtrlAct('focus')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"></path></svg><span>تركيز</span></button>
             <button type="button" class="rb-ctrl-tool" data-ctrl="tts" onclick="rbCtrlAct('tts')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h3l5 4V5L7 9z"></path><path d="M16 8.5a5 5 0 0 1 0 7"></path><path d="M18.5 6a8.5 8.5 0 0 1 0 12"></path></svg><span>استمع</span></button>
-            <button type="button" class="rb-ctrl-tool" onclick="rbCtrlAct('exit')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg><span>خروج</span></button>
           </div>
         </div>
 
-        <div class="rb-readline" id="rbReadLine" aria-hidden="true"><span id="rbReadFill"></span></div>
+        <div class="rb-readline" id="rbReadLine" aria-hidden="true"><span id="rbReadFill" style="width:${pct}%;"></span></div>
+        <div class="rb-focus-foot" id="rbFocusFoot" aria-hidden="true"><span id="rbFocusPos"></span><span id="rbFocusLeft"></span></div>
         <div id="rbJumpChip"><button type="button" id="rbJumpChipBtn" onclick="rbJumpBack()">رجوع</button></div>
         <div class="rb-selbar rich" id="rbSelBar" role="status">
           <button type="button" class="rb-selbar-x" onclick="rbClearSelection()" aria-label="إلغاء">×</button>
@@ -10497,6 +10615,7 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
       try { rbPagesFit(); } catch (eC9013_1) { console.warn("catch@9013 _pbH 1", eC9013_1); }
       /* v273 — بعد كل ريلود للشل: مؤقت الجلسة يترسم في صف التقدّم فوراً */
       try { rbSessInlineSync(); } catch (eC9014_1) { console.warn("catch@9014 _pbH 1", eC9014_1); }
+      try { rbSyncFocusFoot(); } catch (eF) {}
     }
 
     /* ===== V18 — تفضيلات القراءة ===== */
@@ -10505,7 +10624,7 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
       { id: "naskh", name: "نسخ حديث", css: '"Noto Naskh Arabic", "SF Arabic", serif' },
       { id: "sans", name: "بلا زخرفة", css: 'system-ui, "Segoe UI", "Noto Sans Arabic", sans-serif' }
     ];
-    const READER_DEFAULTS = { size: 20, lh: 2.05, para: 0.78, font: "amiri", margin: 16, align: "justify", bg: "", warmth: 0, brightness: 0, terms: true, lightDiacritics: false, wordSpace: 0, autoNight: false, turn: "instant" };
+    const READER_DEFAULTS = { size: 20, lh: 2.05, para: 0.78, font: "amiri", margin: 16, align: "justify", bg: "", warmth: 0, brightness: 0, terms: true, lightDiacritics: false, wordSpace: 0, autoNight: false, turn: "instant", fnScale: 0.82 };
     function readerPrefs() {
       const g = (state.readerPrefs && typeof state.readerPrefs === "object") ? state.readerPrefs : {};
       const b = (rbBookId && state.bookPrefs && state.bookPrefs[rbBookId]) ? state.bookPrefs[rbBookId] : {};
@@ -10545,6 +10664,10 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
       root.setProperty("--reading-font", f.css);
       /* V23d/R-04 — تباعد الكلمات (px)؛ لا letter-spacing للعربية */
       root.setProperty("--reading-wordspace", (Number(p.wordSpace) || 0) + "px");
+      /* Wave 2 — حجم الحواشي المتكيّف بدون كسر إيقاع الأسطر */
+      const _fns = (Number(p.fnScale) >= 0.65 && Number(p.fnScale) <= 1.05) ? Number(p.fnScale) : 0.82;
+      root.setProperty("--rb-fn-scale", String(_fns));
+      root.setProperty("--rb-fn-lh", String(Math.round(((Number(p.lh) || 2.05) / _fns) * 1000) / 1000));
       /* V23d/R-06 — ليل تلقائي: بيغيّر الخلفية الفعلية من غير ما يلمس تفضيل المستخدم */
       let bgEff = p.bg || "";
       let warmEff = Number(p.warmth) || 0;
@@ -10565,7 +10688,7 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
        المشكلة: تغيير المقاس في وضع التمرير بيعيد رصف الكتاب كله، وscrollY بيفضل رقم
        فالنص بيتحرّك من تحت إيد القارئ. الحل: نمسك أول فقرة ظاهرة قبل التغيير ونرجّعها
        لنفس المكان بعده. */
-    const RB_LAYOUT_KEYS = ["size", "lh", "para", "wordSpace", "margin"];
+    const RB_LAYOUT_KEYS = ["size", "lh", "para", "wordSpace", "margin", "font", "fnScale"];
     function rbAnchorRefTop(body) {
       return rbCont ? 96 : Math.round(body.getBoundingClientRect().top);
     }
@@ -11455,15 +11578,17 @@ function rbTextHtml(t) {
       rbCtrlClose();
       const sheet = document.getElementById("rbSearchSheet");
       if (!sheet) return;
+      sheet.dataset.rbFocused = "1";
       sheet.classList.add("open");
       const inp = document.getElementById("rbSearchIn");
-      if (inp) { inp.value = ""; setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); } }, 80); }
+      if (inp) { inp.value = ""; setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); } }, 90); }
       const res = document.getElementById("rbSearchRes");
       if (res) res.innerHTML = '<p class="t-meta">اكتب كلمة أو جزءاً منها.</p>';
     }
     function rbCloseSearch() {
       const sheet = document.getElementById("rbSearchSheet");
       if (sheet) sheet.classList.remove("open");
+      try { const inp = document.getElementById("rbSearchIn"); if (inp && document.activeElement === inp) inp.blur(); } catch (e) {}
     }
     /* V24 — البحث بيكمل لآخر الكتاب: العدّ الحقيقي، وعرض ٤٠ في المرة */
     const RB_SEARCH_PAGE = 40;
@@ -12181,7 +12306,11 @@ function rbTextHtml(t) {
           '<div class="rb-sec"><span class="rb-sec-l">مصطلحاتي في النص</span><div class="rb-chips">' +
           '<button type="button" class="rb-chip' + (p.terms ? " on" : "") + '" aria-pressed="' + (p.terms ? "true" : "false") + '" onclick="saveReaderPref(\'terms\', ' + (p.terms ? "false" : "true") + ')">' + (p.terms ? "ظاهرة — اضغط للإخفاء" : "مخفية — اضغط للإظهار") + "</button>" +
           '<button type="button" class="rb-chip' + (p.lightDiacritics ? " on" : "") + '" aria-pressed="' + (p.lightDiacritics ? "true" : "false") + '" onclick="saveReaderPref(\'lightDiacritics\', ' + (p.lightDiacritics ? "false" : "true") + ')">' + (p.lightDiacritics ? "تشكيل مخفّف — رجّعه" : "تخفيف التشكيل") + "</button></div>" +
-          '<p class="t-meta" style="margin:6px 0 0;font-size:11.5px;">المصطلح المحفوظ يظهر بخط منقّط، والضغط عليه يفتح معاينته.</p></div>';
+          '<p class="t-meta" style="margin:6px 0 0;font-size:11.5px;">المصطلح المحفوظ يظهر بخط منقّط، والضغط عليه يفتح معاينته.</p></div>' +
+          '<div class="rb-sec"><span class="rb-sec-l">حجم الحواشي</span><div class="rb-chips">' +
+          [[0.72, "صغيرة"], [0.82, "متوازنة"], [0.94, "واضحة"]].map(x =>
+            '<button type="button" class="rb-chip' + (Math.abs((Number(p.fnScale) || 0.82) - x[0]) < 0.03 ? " on" : "") + '" aria-pressed="' + (Math.abs((Number(p.fnScale) || 0.82) - x[0]) < 0.03 ? "true" : "false") + '" onclick="saveReaderPref(\'fnScale\',' + x[0] + ')">' + x[1] + "</button>").join("") +
+          '</div><p class="t-meta" style="margin:6px 0 0;font-size:11.5px;">يضبط حجم خط الحواشي السفلية مع الحفاظ على إيقاع السطر وموضع قراءتك.</p></div>';
         html += '<div class="rb-sec"><span class="rb-sec-l">سمّاتي المحفوظة</span>' +
           '<div class="flex-row" style="gap:6px;align-items:center;margin-bottom:6px;">' +
           '<input id="rbThemeName" class="input" style="flex:1 1 auto;min-height:44px;" placeholder="اسم السمّة" aria-label="اسم السمّة" />' +
@@ -12204,9 +12333,11 @@ function rbTextHtml(t) {
         const warm = [[0, "بلا"], [0.05, "خفيف"], [0.1, "دافئ"], [0.16, "ليلي"]];
         const _rm = rbReadModeEff();
         const _rmPer = !!(state.perBookPrefs && rbBookId && rbPrefRaw("readMode") !== undefined);
+        const _isFocus = document.body.classList.contains("rb-focus");
         html += '<div class="rb-sec"><span class="rb-sec-l">وضع القراءة</span><div class="rb-chips">' +
           [["auto", "تلقائي"], ["pages", "صفحات"], ["scroll", "تمرير"]].map(x =>
             '<button type="button" class="rb-chip' + (_rm === x[0] ? " on" : "") + '" aria-pressed="' + (_rm === x[0] ? "true" : "false") + '" onclick="setReadMode(\'' + x[0] + '\')">' + x[1] + "</button>").join("") +
+          '<button type="button" class="rb-chip' + (_isFocus ? " on" : "") + '" aria-pressed="' + (_isFocus ? "true" : "false") + '" onclick="rbClosePrefs();rbFocusToggle()">' + (_isFocus ? "إلغاء التركيز" : "وضع التركيز") + "</button>" +
           '</div><p class="t-meta" style="margin:6px 0 0;font-size:11.5px;">' +
           (_rm === "auto" ? "تلقائي: الكتب اللي ليها طبعة ورقية بتفتح صفحات، والبقية تمرير متصل." :
             (_rm === "pages" ? (_rmPer ? "هذا الكتاب بيفتح صفحة صفحة." : "كل الكتب بتفتح صفحة صفحة.")
@@ -12248,6 +12379,17 @@ function rbTextHtml(t) {
             out += '<div class="rb-sec"><span class="rb-sec-l">دفء تلقائي بالليل</span><div class="rb-chips">' +
               '<button type="button" class="rb-chip' + (aw ? " on" : "") + '" aria-pressed="' + (aw ? "true" : "false") + '" onclick="rbToggleAutoWarm()">' + (aw ? "شغّال" : "متوقف") + "</button>" +
               "</div><p class=\"t-meta\" style=\"margin:6px 0 0;font-size:11.5px;\">من ٧ مساءً لـ ٦ صباحاً بيدفّي الشاشة تلقائيًا لو الدفء عندك صفر.</p></div>";
+            const wpmNow = rbEffectiveWpm();
+            const calibrated = Number(state.readingWpm) >= 85 && Number(state.readingWpmSamples) >= 2;
+            out += '<div class="rb-sec"><span class="rb-sec-l">سرعة القراءة المتكيّفة</span><div class="rb-chips">' +
+              '<span class="rb-chip on" style="cursor:default;">' + toArNum(wpmNow) + ' كلمة/دقيقة' + (calibrated ? ' (معايَرة)' : ' (افتراضي)') + '</span>' +
+              (calibrated ? '<button type="button" class="rb-chip" onclick="rbPaceClear()">إعادة للافتراضي</button>' : '') +
+              '</div><p class="t-meta" style="margin:6px 0 0;font-size:11.5px;">' +
+              (calibrated ? 'تتحدّث تلقائيًا حسب قراءتك الفعلية لضبط وقت الفصل والمحطة بدقة.' : 'تتكيّف تلقائيًا مع سرعتك الحقيقية بعد تقليب صفحتين بقراءة طبيعية.') +
+              '</p></div>' +
+              '<div class="rb-sec"><span class="rb-sec-l">اختصارات لوحة المفاتيح</span><div class="rb-chips">' +
+              '<button type="button" class="rb-chip" onclick="rbClosePrefs();rbShortcutsOpen()">عرض الاختصارات (؟)</button>' +
+              '</div><p class="t-meta" style="margin:6px 0 0;font-size:11.5px;">←/→ للتقليب · F للتركيز · B إشارة · / بحث · I الفهرس</p></div>';
             return out;
           })();
       } else if (rbPrefTab === "tts") {
@@ -12433,13 +12575,106 @@ function rbTextHtml(t) {
     let rbBarsTimer = null;
     let rbBarsArmed = false;
     function rbShowBars() {
-      const _wasHidden = document.body.classList.contains("rb-bars-hidden");
+      const _wasHidden = document.body.classList.contains("rb-bars-hidden") || document.body.classList.contains("rb-focus");
       document.body.classList.remove("rb-bars-hidden");
+      document.body.classList.remove("rb-focus");
       clearTimeout(rbBarsTimer);
       rbBarsArmed = false;
       try { rbSyncBarH(); } catch (e) { console.warn("catch@10894 rbShowBars", e); }
+      try { rbCtrlSync(); } catch (e) {}
       /* V24 — رجوع الأشرطة بياخد مساحة تاني: إعادة قياس بمرساة عشان النص مايتحركش */
       if (_wasHidden && !rbCont && curView === "readbook") { try { rbPagesFit(true); } catch (e) { console.warn("catch@10896 rbShowBars", e); } }
+    }
+    /* Wave 2 — وضع القراءة الغامر الكامل (Focus Mode) + شريط التقدّم الرفيع */
+    function rbSyncFocusFoot() {
+      try {
+        const b = getBookById(rbBookId);
+        if (!b || curView !== "readbook") return;
+        const total = rbCont ? rbContTotal() : (getBookTotalPages(b) || (rbTextOf(b) || {}).pageCount || b.pages || 1);
+        const pct = rbCont ? rbContPct(rbPage) : Math.max(0, Math.min(100, Math.round(((Number(rbPage) || 1) / (total || 1)) * 100)));
+        const fill = document.getElementById("rbReadFill");
+        if (fill) fill.style.width = pct + "%";
+        const posEl = document.getElementById("rbFocusPos");
+        const leftEl = document.getElementById("rbFocusLeft");
+        if (posEl) posEl.textContent = "ص " + rbPageLabel(b, rbPage) + " · " + toArNum(pct) + "٪";
+        if (leftEl) {
+          const chT = rbChapLeftText();
+          const stT = rbStationLeftText(b);
+          leftEl.textContent = chT || stT || rbMinutesLeft(b);
+        }
+      } catch (e) {}
+    }
+    function rbEnterFocus(silent) {
+      if (curView !== "readbook") return;
+      const _anch = rbAnchorCapture();
+      clearTimeout(rbBarsTimer);
+      rbBarsArmed = false;
+      try { rbCtrlClose(); } catch (e) {}
+      try { rbClosePrefs(); } catch (e) {}
+      document.body.classList.add("rb-bars-hidden");
+      document.body.classList.add("rb-focus");
+      try { rbStationSlim(true); } catch (eSt) {}
+      rbSyncFocusFoot();
+      if (_anch) rbAnchorRestore(_anch);
+      if (!rbCont) { requestAnimationFrame(function () { try { rbPagesFit(true); } catch (e) {} }); }
+      try { rbCtrlSync(); } catch (e) {}
+      if (!silent) toast("وضع التركيز — المس وسط الصفحة للعودة");
+    }
+    function rbExitFocus() {
+      const _anch = rbAnchorCapture();
+      rbShowBars();
+      if (_anch) rbAnchorRestore(_anch);
+      if (!rbCont) { requestAnimationFrame(function () { try { rbPagesFit(true); } catch (e) {} }); }
+    }
+    function rbFocusToggle(silent) {
+      if (document.body.classList.contains("rb-focus")) rbExitFocus();
+      else rbEnterFocus(silent);
+    }
+    function rbShortcutsClose() {
+      const m = document.getElementById("rbShortcutsModal");
+      if (m) m.classList.remove("open");
+      if (!document.querySelector(".modal-backdrop.open")) document.body.classList.remove("modal-open");
+    }
+    function rbShortcutsOpen() {
+      let m = document.getElementById("rbShortcutsModal");
+      if (!m) {
+        m = document.createElement("div");
+        m.id = "rbShortcutsModal";
+        m.className = "modal-backdrop";
+        m.setAttribute("role", "dialog");
+        m.setAttribute("aria-modal", "true");
+        m.setAttribute("aria-label", "اختصارات لوحة المفاتيح");
+        m.onclick = function (ev) { if (ev.target === m) rbShortcutsClose(); };
+        const rows = [
+          ["الصفحة التالية", "←"],
+          ["الصفحة السابقة", "→"],
+          ["تقليب / تمرير للأمام", "Space"],
+          ["رجوع شاشة للخلف", "Shift + Space"],
+          ["وضع التركيز (إخفاء/إظهار الشرائط)", "F"],
+          ["إضافة / إزالة إشارة مرجعية", "B"],
+          ["بحث داخل الكتاب", "/"],
+          ["فهرس الكتاب والمحطات", "I"],
+          ["لوحة الخط والمظهر (Aa)", "A"],
+          ["أدوات القارئ السفلية", "T"],
+          ["تكبير / تصغير الخط", "+ / −"],
+          ["إغلاق أي نافذة مفتوحة", "Esc"]
+        ];
+        m.innerHTML = '<div class="modal-box" style="max-width:440px;width:92%;max-height:86dvh;overflow-y:auto;">' +
+          '<div class="flex-between mb-1"><h3 style="margin:0;">اختصارات القارئ</h3>' +
+          '<button type="button" class="btn btn-ghost btn-sm" style="min-height:44px;" onclick="rbShortcutsClose()">إغلاق</button></div>' +
+          '<p class="t-meta" style="margin:0 0 8px;">تعمل مباشرة على لوحة المفاتيح سواء كانت بالعربية أو الإنجليزية.</p>' +
+          '<div class="rb-kbd-grid">' +
+          rows.map(r => '<div class="rb-kbd-row"><span>' + r[0] + '</span><kbd class="rb-kbd">' + r[1] + '</kbd></div>').join("") +
+          '</div></div>';
+        document.body.appendChild(m);
+      }
+      m.classList.add("open");
+      document.body.classList.add("modal-open");
+    }
+    function rbToggleShortcuts() {
+      const m = document.getElementById("rbShortcutsModal");
+      if (m && m.classList.contains("open")) rbShortcutsClose();
+      else rbShortcutsOpen();
     }
     /* V23l — الشريط كان بيختفي لوحده بعد ٢.٢ ثانية من الفتح، فيفتح القارئ على موضع
        محفوظ والشريط فوق الشاشة و opacity صفر. الآن يختفي بعد تمرير حقيقي بس. */
@@ -12459,7 +12694,7 @@ function rbTextHtml(t) {
       }, 2400);
     }
     function rbToggleBars() {
-      if (document.body.classList.contains("rb-bars-hidden")) rbShowBars();
+      if (document.body.classList.contains("rb-bars-hidden") || document.body.classList.contains("rb-focus")) rbShowBars();
       else { clearTimeout(rbBarsTimer); document.body.classList.add("rb-bars-hidden"); try { rbStationSlim(true); } catch (eT) { console.warn("catch@10917 rbToggleBars", eT); } }
     }
     /* V24 — الشريط العلوي: يختفي بالنزول ويرجع بالطلوع */
@@ -12468,6 +12703,8 @@ function rbTextHtml(t) {
       if (curView !== "readbook") { rbDirLastY = window.scrollY; return; }
       /* V24 — في وضع الصفحات الأشرطة بتختفي بعد التقليب؛ التمرير مايفتحهاش لوحده */
       if (!rbCont) { rbDirLastY = window.scrollY; return; }
+      /* Wave 2 — في وضع التركيز الصريح: التمرير للأعلى مايكسرش التركيز، اللمسة في الوسط أو F بس */
+      if (document.body.classList.contains("rb-focus")) { rbDirLastY = window.scrollY; return; }
       /* b76 — وقت الاستعادة الشرايط مايتغيّرش حالها: حركة الاستعادة كانت بتشغّل
          rbShowBars فترجّع الشرايط وتحرّك النص تحت الموضع المستعاد */
       try { if (Date.now() < rbRestoreGuard) { rbDirLastY = window.scrollY; return; } } catch (eRG) { console.warn("catch@10927 listener:scroll", eRG); }
@@ -12501,8 +12738,10 @@ function rbTextHtml(t) {
     function rbExitImmersive() {
       rbWakeOff();
       rbTtsStop(true);
+      try { rbShortcutsClose(); } catch (eS) {}
       document.body.classList.remove("rb-reading");
       document.body.classList.remove("rb-bars-hidden");
+      document.body.classList.remove("rb-focus");
       document.body.classList.remove("rb-pages");
       try { rbAsStop(true); } catch (e) { console.warn("catch@10961 rbExitImmersive", e); }
       clearTimeout(rbBarsTimer);
@@ -13821,9 +14060,11 @@ function rbTextHtml(t) {
       if (rbRange && delta > 0 && rbPage >= rbRange.to) { toast(`وصلت آخر ${bookUnitOf(b).one} في المدى — أنهِ المدى للأسئلة`, true); return; }
       const next = rbNonEmptyFrom(b, Math.max(lo, Math.min(hi, rbPage + delta)), delta, lo, hi);
       if (next === rbPage) return;
+      const _prevPg = rbPage;
       rbTransientJump = 0;
       rbPendingTurn = delta > 0 ? "next" : "prev";
       rbPage = next;
+      rbPaceTrack(rbBookId, _prevPg, rbPage);
       rbSavePosition(rbPage);
       renderReadBook();
       /* رجوع للوحدة اللي فاتت: نفتحها على آخر مقطع فيها، مش أولها */
@@ -13842,6 +14083,7 @@ function rbTextHtml(t) {
     function rbJump(val) {
       rbSubRestoreCancel();
       rbAutoTouch();
+      rbPaceReset();
       const b = getBookById(rbBookId);
       const txt = b ? rbTextOf(b) : null;
       const total = txt ? (txt.pageCount || txt.pages.length) : (b ? b.pages : 1);
@@ -14148,21 +14390,38 @@ function rbTextHtml(t) {
       try { const s = window.getSelection(); if (s && s.removeAllRanges) s.removeAllRanges(); } catch (e) { console.warn("catch@12551 rbClearSelection", e); }
     }
 
-    /* V23f/A-03 — اختصارات لوحة المفاتيح في القارئ */
+    /* V23f/A-03 + Wave 2 — اختصارات لوحة المفاتيح في القارئ (تعمل بالعربية والإنجليزية عبر e.code) */
     document.addEventListener("keydown", function (e) {
       if (curView !== "readbook" || e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
-      if (document.querySelector(".rb-sheet.open, .rb-prefs.open")) return;
+      if (e.key === "Escape" || e.key === "Esc") {
+        const sm = document.getElementById("rbShortcutsModal");
+        if (sm && sm.classList.contains("open")) { e.preventDefault(); rbShortcutsClose(); return; }
+      }
+      if (document.querySelector(".rb-sheet.open, .rb-prefs.open, .modal-backdrop.open")) return;
       const p = readerPrefs();
+      const code = e.code || "";
       if (e.key === "ArrowLeft") { e.preventDefault(); rbTurn(1); }
       else if (e.key === "ArrowRight") { e.preventDefault(); rbTurn(-1); }
       else if (e.key === " " || e.key === "Spacebar") {
         e.preventDefault();
+        const dir = e.shiftKey ? -1 : 1;
         /* V24 — في وضع الصفحات window مش بيتحرك (المقطع هو اللي بيتقلّب) */
-        if (!rbCont && curView === "readbook") { try { rbTurn(1); } catch (eC12566_1) { console.warn("catch@12566 listener:keydown 1", eC12566_1); } }
-        else window.scrollBy({ top: Math.round(window.innerHeight * 0.8), behavior: "smooth" });
+        if (!rbCont && curView === "readbook") { try { rbTurn(dir); } catch (eC12566_1) { console.warn("catch@12566 listener:keydown 1", eC12566_1); } }
+        else window.scrollBy({ top: dir * Math.round(window.innerHeight * 0.8), behavior: "smooth" });
       }
+      else if (!e.shiftKey && (code === "KeyF" || e.key === "f" || e.key === "F")) { e.preventDefault(); rbFocusToggle(); }
+      else if (!e.shiftKey && (code === "KeyB" || e.key === "b" || e.key === "B")) { e.preventDefault(); rbToggleBookmark(); try { rbCtrlSync(); } catch (eB) {} }
+      else if ((!e.shiftKey && (e.key === "/" || code === "Slash"))) {
+        e.preventDefault();
+        rbOpenSearch();
+        setTimeout(function () { const inp = document.getElementById("rbSearchIn"); if (inp) inp.focus(); }, 60);
+      }
+      else if (!e.shiftKey && (code === "KeyI" || e.key === "i" || e.key === "I")) { e.preventDefault(); rbOpenIndex(); }
+      else if (!e.shiftKey && (code === "KeyA" || e.key === "a" || e.key === "A")) { e.preventDefault(); rbOpenPrefs("font"); }
+      else if (!e.shiftKey && (code === "KeyT" || e.key === "t" || e.key === "T")) { e.preventDefault(); if (rbCtrlIsOpen()) rbCtrlClose(); else rbCtrlOpen(); }
+      else if (e.key === "?" || e.key === "؟" || (e.shiftKey && code === "Slash")) { e.preventDefault(); rbToggleShortcuts(); }
       else if (e.key === "+" || e.key === "=") { e.preventDefault(); saveReaderPref("size", Math.min(34, (Number(p.size) || 20) + 1)); toast("المقاس " + toArNum(Math.min(34, (Number(p.size) || 20) + 1))); }
       else if (e.key === "-" || e.key === "_") { e.preventDefault(); saveReaderPref("size", Math.max(16, (Number(p.size) || 20) - 1)); toast("المقاس " + toArNum(Math.max(16, (Number(p.size) || 20) - 1))); }
     });
@@ -14241,6 +14500,8 @@ function rbTextHtml(t) {
       if (to) to.textContent = toArNum(rbLabelNum(b, Math.max(1, Number(total) || 1)) || Math.max(1, Number(total) || 1));
       const mk = el.querySelector('[data-ctrl="mark"]');
       if (mk) mk.classList.toggle("on", rbIsBookmarked(rbPage));
+      const fc = el.querySelector('[data-ctrl="focus"]');
+      if (fc) fc.classList.toggle("on", document.body.classList.contains("rb-focus"));
       const tt = el.querySelector('[data-ctrl="tts"]');
       if (tt) tt.classList.toggle("on", ttsOn);
     }
@@ -14280,6 +14541,7 @@ function rbTextHtml(t) {
       if (what === "search") { rbOpenSearch(); return; }
       if (what === "index") { rbOpenIndex(); return; }
       if (what === "mark") { rbToggleBookmark(); rbCtrlSync(); return; }
+      if (what === "focus") { rbFocusToggle(true); return; }
       if (what === "tts") { rbTtsToggle(); rbCtrlSync(); return; }
       if (what === "exit") { rbCtrlClose(); exitReader(); return; }
     }
@@ -14440,7 +14702,11 @@ function rbTextHtml(t) {
       }
       const y = ev && typeof ev.clientY === "number" ? ev.clientY : null;
       const h = window.innerHeight || 1;
-      if (y !== null && y > h * 0.32 && y < h * 0.68) { rbCtrlOpen(); return; }
+      if (document.body.classList.contains("rb-focus") || document.body.classList.contains("rb-bars-hidden")) {
+        rbExitFocus();
+        return;
+      }
+      if (y !== null && y > h * 0.25 && y < h * 0.78) { rbEnterFocus(true); return; }
       rbToggleBars();
     }
     /* B-40 — مشاركة/تصدير مقطع أو ملاحظة كنص عادي: الكتاب، الصفحة، المقطع.
@@ -15222,13 +15488,13 @@ function rbTextHtml(t) {
         /* b76 — لمسة الهامش بتقلّب على طول */
         if (_x < w * 0.18) { try { window.__rbSwipedAt = Date.now(); } catch (eC13562_1) { console.warn("catch@13562 rbTapZone 1", eC13562_1); } rbTurn(1, true); return; }
         if (_x > w * 0.82) { try { window.__rbSwipedAt = Date.now(); } catch (eC13563_1) { console.warn("catch@13563 rbTapZone 1", eC13563_1); } rbTurn(-1, true); return; }
-        document.body.classList.toggle("rb-bars-hidden");
+        rbFocusToggle(true);
         return;
       }
       if (rbSelectionInsideBody()) return;
       if (_x < w / 3) rbTurn(1, true);
       else if (_x > (w * 2) / 3) rbTurn(-1, true);
-      else document.body.classList.toggle("rb-bars-hidden");
+      else rbFocusToggle(true);
     }
 
     /* V23.18/33 — أول ما الأفقي يغلب، بنمسك الحدث بدل ما المتصفح ياخده كرجوع */
@@ -24227,13 +24493,28 @@ function rbTextHtml(t) {
       if (rbRange && rbRange.bookId && rbRange.bookId !== bookId) { rbRange = null; rbWinLo = 0; rbWinHi = 0; }
       if (peek) rbPeekStart(curView);
       const go = () => {
+        window.__rbPendingJump = { bookId: bookId, page: Number(pageIdx) || 1, until: Date.now() + 900 };
         openReader(bookId);
         /* V24 — لو القفل وقف الفتح، مفيش لازمة نكمّل على قارئ كتاب تاني */
-        if (rbBookId !== bookId || curView !== "readbook") return;
+        if (rbBookId !== bookId || curView !== "readbook") { window.__rbPendingJump = null; return; }
         setTimeout(() => {
           const total = (rbTextOf(b) || {}).pageCount || b.pages || 1;
           const pi2 = rbNonEmptyFrom(b, Math.max(1, Math.min(total, pageIdx)), 1, 1, total);
-          if (rbCont) { rbContGoTo(pi2, 0); rbShowBars(); setTimeout(function () { rbMarkQuery(pi2, globalSearchQuery || ""); }, 600); return; }
+          if (rbCont) {
+            rbShowBars();
+            try { rbSyncBarH(); } catch (eBar) {}
+            rbContGoTo(pi2, 0);
+            setTimeout(function () {
+              window.__rbPendingJump = null;
+              if (!rbCont || curView !== "readbook" || rbBookId !== bookId) return;
+              if (rbPage !== pi2) rbPage = pi2;
+              rbContScrollTo(pi2, 0);
+              rbSyncContToolbar();
+            }, 240);
+            setTimeout(function () { rbMarkQuery(pi2, globalSearchQuery || ""); }, 600);
+            return;
+          }
+          window.__rbPendingJump = null;
           rbPage = pi2;
           rbSavePosition(rbPage);
           renderReadBook();
@@ -24775,7 +25056,7 @@ function rbTextHtml(t) {
     const BK_ARRAYS = { rbHighlights: "id", rbBookmarks: "id", notes: "id", capturedTerms: "id", bookSummaries: "id", readingLog: "id", customBooks: "id", majlisArchive: "id", readerThemes: "name", readEssays: "id",
       wantToRead: "id", streakRepairs: "id", logMonthly: "month", orphanArchive: "bookId" };
     const BK_OBJ_UNION = ["stationPages", "bookGates", "phaseGates", "coreTermSources", "highlights", "crucibleAnswers", "readPos", "axesDone", "bookPrefs", "bookUnlocks"];
-    const BK_SCALARS = ["theme", "fontSize", "uiScale", "readerPrefs", "perBookPrefs", "autoWarm", "majariyat", "majlisTime", "majlisChairs", "dailyGoal", "pagesPerMinute", "bestStreak", "reminder", "lockMode", "rbIndexScroll", "goalCelebrated", "lastNoticeDay", "searchHistory",
+    const BK_SCALARS = ["theme", "fontSize", "uiScale", "readerPrefs", "perBookPrefs", "autoWarm", "majariyat", "majlisTime", "majlisChairs", "dailyGoal", "pagesPerMinute", "readingWpm", "readingWpmSamples", "bestStreak", "reminder", "lockMode", "rbIndexScroll", "goalCelebrated", "lastNoticeDay", "searchHistory",
       "weekGoal", "weekPlan", "streakRepairAt", "autoNightTheme", "rbReadMode", "rbAsSpeed", "posterTpl",
       /* b213 — مفاتيح التطبيق بيكتبها وماكانتش في النسخة الاحتياطية */
       "resume", "timer", "lastWirdLog", "termsOnMigrated", "rangeSession", "lastBundleAt", "rbAutoScrollOn"];
