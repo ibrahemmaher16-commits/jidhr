@@ -2645,8 +2645,8 @@ html .tw-row-t{ font-size:16px!important; line-height:24px!important; font-weigh
 html .tw-row-m{ font-size:12.5px!important; line-height:18px!important; font-weight:400!important; color:var(--jz-ink-2)!important; }
 html .tw-cta{ font-size:14px!important; line-height:20px!important; font-weight:600!important; border-radius:var(--jz-r-ctl)!important;
   background:transparent!important; color:var(--jz-ink)!important; border:1px solid var(--jz-line-2)!important; box-shadow:none!important; }
-html #view-tree [class*="bar"]{ height:4px!important; border-radius:var(--jz-r-pill)!important; background:var(--jz-line)!important; overflow:hidden!important; }
-html #view-tree [class*="bar"] > *{ background:var(--jz-brand)!important; border-radius:var(--jz-r-pill)!important; height:100%!important; }
+html #view-tree .tw-bar, html #view-tree .kb-bar, html #view-tree .prog-bar, html #view-tree .hh-bar{ height:4px!important; border-radius:var(--jz-r-pill)!important; background:var(--jz-line)!important; overflow:hidden!important; }
+html #view-tree .tw-bar > *, html #view-tree .kb-bar > *, html #view-tree .prog-bar > *, html #view-tree .hh-bar > *{ background:var(--jz-brand)!important; border-radius:var(--jz-r-pill)!important; height:100%!important; }
 
 /* ---------- ٧) القارئ ---------- */
 html .rb-shell{ background:var(--jz-paper)!important; }
@@ -3475,6 +3475,9 @@ html .rb-theme-row{ display:grid!important; grid-template-columns:repeat(3,minma
 html .rb-theme-btn{ min-height:44px!important; padding:0 8px!important; display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:6px!important; font-size:12.5px!important; white-space:nowrap!important; }
 html .rb-theme-dot{ width:14px; height:14px; border-radius:50%; border:1px solid var(--jz-line-2); flex:0 0 auto; display:inline-block; }
 html .rv-tools{ display:flex!important; flex-wrap:wrap!important; align-items:center!important; justify-content:space-between!important; gap:8px 14px!important; margin:12px 0 0!important; }
+html .rb-sheet > .flex-between{ flex-wrap:nowrap!important; align-items:center!important; gap:8px!important; }
+html .rb-sheet > .flex-between > h3{ min-width:0!important; flex:1 1 auto!important; overflow:hidden!important; text-overflow:ellipsis!important; white-space:nowrap!important; margin:0!important; }
+html .rb-sheet > .flex-between > button{ flex:0 0 auto!important; white-space:nowrap!important; }
 
 /* V24 — توسيع مساحة القراءة في القارئ + توحيد الكروت وتناسق الشاشات في الـ٣ ثيمات */
 html .rb-top{ padding:4px 10px!important; border-radius:14px!important; margin:4px 10px 0!important; border:1px solid var(--jz-line)!important; }
@@ -6339,6 +6342,7 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
     /* v281 — الغلاف مابيتحمّلش غير بعد ما الشجرة تترسم */
     function hydrateCoverImgs(root) {
       try {
+        window.__jzCoversReady = true;
         const sc = root || document;
         [].slice.call(sc.querySelectorAll("picture.bk-cover-pic source[data-srcset]")).forEach(function (so) {
           const ss = so.getAttribute("data-srcset");
@@ -6361,7 +6365,8 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
            المستخدم يشوف غلاف مرسوم، مش أيقونة صورة مكسورة. */
         const _webp = String(b.coverImg || "");
         const _jpg = _webp.replace(/\.webp(\?|$)/i, ".jpg$1");
-        return `<span class="bk-cover-stack">${_coverArt(b, compact)}<picture class="bk-cover-pic"><source type="image/webp" data-srcset="${escapeHTML(_webp)}"><img class="book-cover-img" data-src="${escapeHTML(_jpg)}" alt="غلاف ${escapeHTML(b.title)}" style="background:${escapeHTML(b.coverBg || "#2E2A4A")};" loading="lazy" decoding="async" data-b="${escapeHTML(b.id)}" onerror="jzCoverFail(this)"></picture></span>`;
+        const _now = !!(eager || window.__jzCoversReady);
+        return `<span class="bk-cover-stack">${_coverArt(b, compact)}<picture class="bk-cover-pic"><source type="image/webp" ${_now ? "srcset" : "data-srcset"}="${escapeHTML(_webp)}"><img class="book-cover-img" ${_now ? "src" : "data-src"}="${escapeHTML(_jpg)}" alt="غلاف ${escapeHTML(b.title)}" style="background:transparent;" loading="${eager ? "eager" : "lazy"}" decoding="async" data-b="${escapeHTML(b.id)}" onerror="jzCoverFail(this)"></picture></span>`;
       }
       return _coverArt(b, compact);
     }
@@ -10325,6 +10330,7 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
             <h3>فهرس «${escapeHTML(b.title)}»</h3>
             <button type="button" class="btn btn-ghost btn-sm" onclick="rbCloseIndex()">إغلاق</button>
           </div>
+          <input id="rbIndexSearch" type="search" class="input mb-2" style="display:none;min-height:44px;" placeholder="ابحث في الفصول…" aria-label="البحث في فهرس الكتاب" autocomplete="off" oninput="rbFilterIndex(this.value)" />
           <div id="rbIndexList" style="max-height:52vh;overflow:auto;"></div>
         </div>
         <div class="rb-sheet" id="rbStPrev" role="dialog" aria-modal="true" aria-label="معاينة المحطة">
@@ -12664,15 +12670,22 @@ function rbTextHtml(t) {
             '<button type="button" class="btn btn-ghost btn-sm" style="flex:0 0 auto;min-width:44px;min-height:44px;padding:4px 8px;font-size:11.6px;" onclick="rbStPrevOpen(' + stNum + ')" aria-label="معاينة المحطة ' + toArNum(stNum) + '">معاينة</button>' +
             '</div>';
         }).join("") +
-        '<div class="t-meta" style="font-weight:700;color:var(--accent);margin:10px 0 6px;">الفصول</div>'
+        '<div class="t-meta rb-idx-st-hd" style="font-weight:700;color:var(--accent);margin:10px 0 6px;">الفصول (' + toArNum(chs.length) + ')</div>'
       ) : "";
-      list.innerHTML = stHtml + (chs.length ? chs.map(c => {
+      const chHtml = chs.length ? chs.map(c => {
         const active = rbPage >= c.from && rbPage <= c.to;
-        return `<button type="button" class="btn ${active ? "btn-secondary" : "btn-ghost"} btn-sm mb-1" style="width:100%;text-align:start;justify-content:space-between;display:flex;" onclick="rbIndexGo(${c.from})">
+        const nq = escapeHTML(normAr(String(c.title || ""), false));
+        return `<button type="button" class="btn ${active ? "btn-secondary" : "btn-ghost"} btn-sm mb-1 rb-idx-ch" data-q="${nq}" style="width:100%;text-align:start;justify-content:space-between;display:flex;min-height:44px;" onclick="rbIndexGo(${c.from})">
           <span style="flex:1;text-align:start;">${escapeHTML(c.title)}${active ? '<span class="idx-now">الآن</span>' : ""}</span>
           <span class="t-meta" style="margin-inline-start:8px;white-space:nowrap;">${U2.range} ${rbPageLabel(b, c.from)} إلى ${rbPageLabel(b, c.to)}</span>
         </button>`;
-      }).join("") : `<p class="t-meta">لا فهرس محفوظ لهذا الكتاب بعد.</p>`);
+      }).join("") : `<p class="t-meta">لا فهرس محفوظ لهذا الكتاب بعد.</p>`;
+      list.innerHTML = (stHtml ? '<div id="rbIdxStations">' + stHtml + '</div>' : '') + chHtml + '<p id="rbIdxEmpty" class="t-meta" style="display:none;text-align:center;padding:12px 0;">لا فصل يطابق البحث.</p>';
+      const inp = document.getElementById("rbIndexSearch");
+      if (inp) {
+        inp.value = "";
+        inp.style.display = chs.length >= 8 ? "" : "none";
+      }
       sheet.classList.add("open");
       /* V24 — الفهرس بيفتكر مكانه، ولو أول مرة بيروح للفصل الحالي */
       try {
@@ -12692,6 +12705,23 @@ function rbTextHtml(t) {
           }
         }
       } catch (eIdx) { console.warn("catch@11229 _rangeOf", eIdx); }
+    }
+    function rbFilterIndex(raw) {
+      const list = document.getElementById("rbIndexList");
+      if (!list) return;
+      const q = normAr(String(raw || "").trim(), false);
+      const stBox = document.getElementById("rbIdxStations");
+      if (stBox) stBox.style.display = q ? "none" : "";
+      let shown = 0;
+      list.querySelectorAll(".rb-idx-ch").forEach(function (el) {
+        const hay = el.getAttribute("data-q") || "";
+        const ok = !q || hay.indexOf(q) >= 0;
+        el.style.display = ok ? "flex" : "none";
+        if (ok) shown++;
+      });
+      const emp = document.getElementById("rbIdxEmpty");
+      if (emp) emp.style.display = (q && shown === 0) ? "block" : "none";
+      list.scrollTop = 0;
     }
     function rbIndexRemember() {
       try {
@@ -19071,6 +19101,40 @@ function rbTextHtml(t) {
         </div>
 
         ${(() => {
+          try {
+            const bk = currentReadingBook();
+            if (!bk) return "";
+            const total = getBookTotalPages(bk) || 0;
+            if (!total) return "";
+            const curP = Math.max(0, Math.min(total, progressPageOf(bk.id)));
+            const rem = Math.max(0, total - curP);
+            const pct = Math.min(100, Math.round((curP / total) * 100));
+            const m30 = statsDailyMap(ymdShift(today, -29), today);
+            const activeDays = Object.keys(m30).filter(d => (m30[d].pages || 0) > 0);
+            const sum30 = activeDays.reduce((a, d) => a + (Number(m30[d].pages) || 0), 0);
+            const hasRealPace = activeDays.length >= 2 && sum30 > 0;
+            const dailyWird = Math.max(1, Number((state.wird && state.wird.dailyPages) || (goal && goal.type !== "minutes" ? goal.value : 10)) || 10);
+            const pace = hasRealPace ? Math.max(1, Math.round(sum30 / activeDays.length)) : dailyWird;
+            const daysLeft = rem > 0 ? Math.max(1, Math.ceil(rem / pace)) : 0;
+            const daysLbl = daysLeft === 1 ? "يوم واحد" : (daysLeft === 2 ? "يومان" : (daysLeft <= 10 ? toArNum(daysLeft) + " أيام" : toArNum(daysLeft) + " يوماً"));
+            let estDate = "";
+            try { estDate = new Date(Date.now() + daysLeft * 86400000).toLocaleDateString("ar-EG", { day: "numeric", month: "long" }); } catch (e) {}
+            const paceSrc = hasRealPace ? `بمتوسطك الفعلي (${toArNum(pace)} صفحة/يوم)` : `بمعدل وِردك اليومي (${toArNum(pace)} صفحة/يوم)`;
+            return `<div class="card mb-3" id="hsPaceCard">
+              <div class="flex-between mb-1">
+                <h2 class="t-h2" style="font-size:15px;margin:0;">وتيرة القراءة وتوقّع الختم</h2>
+                <span class="t-meta" style="font-weight:700;">${toArNum(pct)}٪</span>
+              </div>
+              <p class="t-body mb-1" style="font-weight:700;">${escapeHTML(bk.title)}</p>
+              <span class="tw-bar mb-2" style="display:block;"><span style="width:${Math.max(2, pct)}%"></span></span>
+              <p class="t-meta mb-1">${rem > 0 ? `متبقي ${toArNum(rem)} صفحة · ص ${rbPageLabel(bk, Math.max(1, curP))} من ${rbPageLabel(bk, total)}` : "أتممت هذا الكتاب — هنيئاً لك"}</p>
+              ${rem > 0 ? `<p class="t-meta mb-2">${paceSrc} — تختمه خلال <b>${daysLbl}</b>${estDate ? ` (نحو ${estDate})` : ""}.</p>` : ""}
+              <button type="button" class="btn btn-secondary btn-sm" style="min-height:44px;" onclick="openReaderAt('${escapeHTML(bk.id)}')">تابع القراءة</button>
+            </div>`;
+          } catch (ePace) { return ""; }
+        })()}
+
+        ${(() => {
           const wks = statsWeekBuckets(8);
           const mons = statsMonthBuckets(6);
           const maxW = Math.max(1, ...wks.map(x => x.pages));
@@ -21123,8 +21187,9 @@ function rbTextHtml(t) {
       if (tab === "books") renderNbBooks();
     }
 
-    /* V24 — تصدير الكراسة: التظليلات والاقتباسات كانت مش بتتصدّر خالص */
-    function nbExportMd(bookId) {
+    /* V24 — تصدير الكراسة: Markdown نظيف (بلا تكرار) + صيغة نصية جاهزة للمشاركة */
+    function nbExportMd(bookId, fmt) {
+      const isPlain = fmt === "plain";
       const B = getAllBooks();
       const nameOf = function (id) { const b = B.filter(function (x) { return x.id === id; })[0]; return b ? b.title : String(id || ""); };
       const hl = (state.rbHighlights || []).filter(function (h) { return h && (!bookId || h.bookId === bookId); });
@@ -21132,60 +21197,68 @@ function rbTextHtml(t) {
       const terms = (state.capturedTerms || []).filter(function (t) {
         return t && (!bookId || (t.sources || []).some(function (s) { return s && s.bookId === bookId; }));
       });
-      /* V24 — الفوائد (المكتوبة والمرتبطة بكتاب) كانت مش داخلة التصدير خالص */
+      const hlNoteIds = new Set(hl.map(function (h) { return h && h.noteId ? String(h.noteId) : ""; }).filter(Boolean));
+      const sumIds = new Set(sums.map(function (s) { return s && s.id != null ? String(s.id) : ""; }).filter(Boolean));
+      /* V24 — الفوائد (بلا تكرار ما صدر بالفعل في التظليلات أو خلاصات المحطات) */
       const notes = (state.notes || []).filter(function (n) {
-        return n && (!bookId || (n.sourceId && String(n.sourceId) === String(bookId)) || (!n.sourceId && !bookId));
+        if (!n) return false;
+        const nid = String(n.id || "");
+        if (hlNoteIds.has(nid) || sumIds.has(nid)) return false;
+        return (!bookId || (n.sourceId && String(n.sourceId) === String(bookId)) || (!n.sourceId && !bookId));
       });
       const ids = [];
       hl.forEach(function (h) { if (h.bookId && ids.indexOf(h.bookId) < 0) ids.push(h.bookId); });
       sums.forEach(function (x) { if (x.bookId && ids.indexOf(x.bookId) < 0) ids.push(x.bookId); });
       notes.forEach(function (n) { if (n.sourceId && ids.indexOf(n.sourceId) < 0) ids.push(n.sourceId); });
-      const out = ["# جِذر — كراستي", ""];
+      const out = [isPlain ? "جِذر — كراستي" : "# جِذر — كراستي", ""];
       ids.forEach(function (id) {
-        out.push("## " + nameOf(id), "");
+        out.push(isPlain ? "━━ " + nameOf(id) + " ━━" : "## " + nameOf(id), "");
         hl.filter(function (h) { return h.bookId === id; })
           .slice().sort(function (a, b) { return (Number(a.page) || 0) - (Number(b.page) || 0); })
           .forEach(function (h) {
             const q = String(h.text || "").replace(/\s+/g, " ").trim();
-            if (q) out.push("> «" + q + "»");
+            if (q) out.push(isPlain ? "«" + q + "»" : "> «" + q + "»");
             const nt = String(h.note || "").trim();
             if (nt) out.push("", nt);
             /* b192 — الرقم المطبوع مش الفهرس الداخلي */
-            out.push("", "— " + nameOf(id) + "، ص " + rbPageLabel(getBookById(id) || null, Number(h.page) || 0) + " · [" + mdColorLabel(h.color) + "]", "");
+            out.push("", "— " + nameOf(id) + "، ص " + rbPageLabel(getBookById(id) || null, Number(h.page) || 0) + (isPlain ? "" : " · [" + mdColorLabel(h.color) + "]"), "");
           });
         notes.filter(function (n) { return n.sourceId && String(n.sourceId) === String(id); }).forEach(function (n) {
-          out.push("- " + String(n.core || "").replace(/\s+/g, " ").trim() + (n.at ? "  \n  <sub>" + fmtDateAr(n.at) + "</sub>" : ""));
+          const core = String(n.core || "").replace(/\s+/g, " ").trim();
+          out.push(isPlain ? "• " + core : "- " + core + (n.at ? "  \n  <sub>" + fmtDateAr(n.at) + "</sub>" : ""));
         });
         out.push("");
         /* b192 — كانت بتطبع خلاصات كل الكتب تحت كل كتاب */
         sums.filter(function (x) { return String(x.bookId) === String(id); }).forEach(function (x) {
-          const head = "### خلاصة" + (x.stationNum ? " — المحطة " + toArNum(Number(x.stationNum) || 0) : "") +
-            " (ص " + toArNum(rbLabelNum(getBookById(x.bookId) || null, Number(x.fromPage) || 0)) + "–" + toArNum(rbLabelNum(getBookById(x.bookId) || null, Number(x.toPage) || 0)) + ")";
+          const rangeStr = " (ص " + toArNum(rbLabelNum(getBookById(x.bookId) || null, Number(x.fromPage) || 0)) + "–" + toArNum(rbLabelNum(getBookById(x.bookId) || null, Number(x.toPage) || 0)) + ")";
+          const head = (isPlain ? "خلاصة" : "### خلاصة") + (x.stationNum ? " — المحطة " + toArNum(Number(x.stationNum) || 0) : "") + rangeStr;
           out.push(head, "", String(x.text || "").trim(), "");
         });
       });
       const freeNotes = notes.filter(function (n) { return !n.sourceId; });
       if (freeNotes.length) {
-        out.push("## فوائد حرة (بلا كتاب)", "");
+        out.push(isPlain ? "━━ فوائد حرة ━━" : "## فوائد حرة (بلا كتاب)", "");
         freeNotes.forEach(function (n) {
-          out.push("- " + String(n.core || "").replace(/\s+/g, " ").trim() +
+          const core = String(n.core || "").replace(/\s+/g, " ").trim();
+          out.push((isPlain ? "• " : "- ") + core +
             (n.source ? " · " + n.source : "") +
-            (n.at ? "  \n  <sub>" + fmtDateAr(n.at) + "</sub>" : ""));
+            (!isPlain && n.at ? "  \n  <sub>" + fmtDateAr(n.at) + "</sub>" : ""));
         });
         out.push("");
       }
       if (terms.length) {
-        out.push("## المصطلحات", "");
+        out.push(isPlain ? "━━ المصطلحات ━━" : "## المصطلحات", "");
         terms.forEach(function (t) {
           const root = t.root ? " · الجذر: " + t.root : "";
           const mean = (t.meaning || t.pendingMeaning) ? " — " + String(t.meaning || t.pendingMeaning).trim() : "";
-          out.push("- **" + String(t.ar || t.term || "") + "**" + root + mean);
+          out.push(isPlain ? "• " + String(t.ar || t.term || "") + root + mean : "- **" + String(t.ar || t.term || "") + "**" + root + mean);
         });
         out.push("");
       }
       if (ids.length === 0 && terms.length === 0 && freeNotes.length === 0) return "";
       return out.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
     }
+    let nbExportFmt = "md";
     function nbExportOpen() {
       let host = document.getElementById("nbExportSheet");
       const B = getAllBooks().filter(function (b) {
@@ -21211,10 +21284,14 @@ function rbTextHtml(t) {
       host.innerHTML = '<div class="modal-box" tabindex="-1">' +
         '<div class="mj-sheet-head"><div class="mj-grab" aria-hidden="true"></div>' +
           '<div class="mj-sheet-title">تصدير الكراسة</div>' +
-          '<div class="mj-sheet-sub">Markdown جاهز للصق في Obsidian أو Notion: التظليلات باقتباساتها، خلاصات المحطات، والمصطلحات.</div></div>' +
+          '<div class="mj-sheet-sub">اختر صيغة Markdown (لـ Obsidian وNotion) أو نصاً عادياً جاهزاً للمشاركة.</div></div>' +
         '<div class="mj-sheet-body">' +
+          '<div class="flex-row mb-2" style="gap:8px;">' +
+            '<button type="button" class="chip' + (nbExportFmt === "md" ? " active" : "") + '" id="nbExpFmtMd" style="flex:1;justify-content:center;min-height:44px;">Markdown</button>' +
+            '<button type="button" class="chip' + (nbExportFmt === "plain" ? " active" : "") + '" id="nbExpFmtPlain" style="flex:1;justify-content:center;min-height:44px;">نص للمشاركة</button>' +
+          '</div>' +
           '<label class="t-meta" for="nbExportScope">المدى</label>' +
-          '<select id="nbExportScope" class="input" style="margin:6px 0 10px;">' +
+          '<select id="nbExportScope" class="input" style="margin:6px 0 10px;min-height:44px;">' +
             '<option value="">كل الكتب</option>' +
             B.map(function (b) { return '<option value="' + escapeHTML(b.id) + '">' + escapeHTML(b.title) + '</option>'; }).join("") +
           '</select>' +
@@ -21222,11 +21299,21 @@ function rbTextHtml(t) {
         '</div>' +
         '<div class="mj-sheet-foot">' +
           '<button type="button" class="mj-cta" id="nbExportCopy">انسخ</button>' +
-          '<button type="button" class="mj-secondary" id="nbExportDl">نزّل .md</button>' +
+          '<button type="button" class="mj-secondary" id="nbExportDl">نزّل .' + (nbExportFmt === "plain" ? "txt" : "md") + '</button>' +
         '</div></div>';
       const sel = document.getElementById("nbExportScope");
       const prev = document.getElementById("nbExportPreview");
-      const refresh = function () { prev.value = nbExportMd(sel.value || ""); };
+      const dlBtn = document.getElementById("nbExportDl");
+      const bMd = document.getElementById("nbExpFmtMd");
+      const bPl = document.getElementById("nbExpFmtPlain");
+      const refresh = function () {
+        prev.value = nbExportMd(sel.value || "", nbExportFmt);
+        if (bMd) bMd.classList.toggle("active", nbExportFmt === "md");
+        if (bPl) bPl.classList.toggle("active", nbExportFmt === "plain");
+        if (dlBtn) dlBtn.textContent = nbExportFmt === "plain" ? "نزّل .txt" : "نزّل .md";
+      };
+      if (bMd) bMd.onclick = function () { nbExportFmt = "md"; refresh(); };
+      if (bPl) bPl.onclick = function () { nbExportFmt = "plain"; refresh(); };
       sel.onchange = refresh;
       refresh();
       document.getElementById("nbExportCopy").onclick = function () {
@@ -21236,14 +21323,15 @@ function rbTextHtml(t) {
           navigator.clipboard.writeText(txt).then(function () { toast("اتنسخت الكراسة"); }, function () { prev.select(); document.execCommand("copy"); toast("اتنسخت الكراسة"); });
         } catch (e) { prev.select(); try { document.execCommand("copy"); toast("اتنسخت الكراسة"); } catch (e2) { toast("مش قادر أنسخ", true); } }
       };
-      document.getElementById("nbExportDl").onclick = function () {
+      dlBtn.onclick = function () {
         const txt = prev.value || "";
         if (!txt) { toast("مفيش حاجة تتصدّر لسه", true); return; }
         try {
-          const blob = new Blob([txt], { type: "text/markdown;charset=utf-8" });
+          const isPl = nbExportFmt === "plain";
+          const blob = new Blob([txt], { type: (isPl ? "text/plain" : "text/markdown") + ";charset=utf-8" });
           const a = document.createElement("a");
           a.href = URL.createObjectURL(blob);
-          a.download = "jidhr-notebook-" + todayISO() + ".md";
+          a.download = "jidhr-notebook-" + todayISO() + (isPl ? ".txt" : ".md");
           document.body.appendChild(a); a.click();
           setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
           toast("اتنزّل الملف");

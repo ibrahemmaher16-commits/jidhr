@@ -1,6 +1,6 @@
 /* جِذر — Service Worker (V22) — يعمل من أي مجلد: كل المسارات نسبية لمكان الملف */
 /* V22.2 — كاش جديد لكل باتش ينزل، عشان النسخة القديمة ما تفضلش مخزّنة عند المستخدمين */
-const CACHE = 'jezr-v24-0777ebd3';
+const CACHE = 'jezr-v24-df4f823b';
 const FONT_CACHE = 'jezr-fonts-v1';
 const SCOPE = new URL('./', self.location.href).pathname;
 /* v313 — الرد الفاضي (504) كان بيطلع صورة مكسورة في المتصفح. بقى صورة شفافة ١×١.
