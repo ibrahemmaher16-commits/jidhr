@@ -3460,12 +3460,23 @@ html #view-wird .step-input, html #view-book .step-input{
 }
 html .rb-ico{ width:44px!important; height:44px!important; min-width:44px!important; min-height:44px!important; }
 html .rb-body{ padding-inline:4px!important; box-sizing:border-box!important; }
+html .rb-swatch{ width:44px!important; height:44px!important; min-width:44px!important; min-height:44px!important; }
+html .tw-back, html .rd-tool, html #view-notebook .kb-link, html #rbStationCard.rb-slim .rb-station-badge{ min-height:44px!important; min-width:44px!important; display:inline-flex!important; align-items:center!important; }
+html #view-book .bk-save-btn{ min-width:56px!important; min-height:44px!important; justify-content:center!important; }
 
   </style>
   <!-- v319 — جسر الثيم: طبقة التصميم بتعرّف --jz-* مرة واحدة على :root بقيم نهارية،
        فكان الوضع الليلي بيتغيّر في الحالة (data-theme=night) لكن الشاشة تفضل ورق فاتح.
-       الجسر بيربط متغيّرات الطبقة بمتغيّرات التطبيق وقت الليل. -->
+       الجسر بيربط متغيّرات الطبقة بمتغيّرات التطبيق وقت الليل والورق القديم. -->
   <style id="jz-theme-bridge">
+    html[data-theme="sepia"]{
+      --jz-paper:#EFE4CC; --jz-paper-2:#F6EEDB;
+      --jz-ink:#2B2115; --jz-ink-2:#6B5B47;
+      --jz-line:rgba(92,66,34,.14); --jz-line-2:rgba(92,66,34,.25);
+      --jz-brand:#1F4E3E; --jz-brand-ink:#183E31; --jz-on-brand:#FBF6EA;
+      --jz-coffee:#7A4A1E; --jz-coffee-2:rgba(122,74,30,.12); --jz-gold:#A87424;
+      --jz-el-1:0 1px 2px rgba(62,42,18,.08), 0 8px 20px -14px rgba(62,42,18,.16);
+    }
     html[data-theme="night"]{
       --jz-paper:#111615; --jz-paper-2:#18201E;
       --jz-ink:#EAE4D7; --jz-ink-2:#A6B0AA;
@@ -15465,6 +15476,10 @@ function rbTextHtml(t) {
       closeConceptInspector();
       // Reset transient confirmation/edit states when switching views
       if (curView !== view) {
+        try {
+          document.querySelectorAll(".modal-backdrop.open, .rb-sheet.open, .rb-prefs.open, #rbCtrl.open").forEach(function (m) { m.classList.remove("open"); });
+          document.body.classList.remove("modal-open");
+        } catch (eMod) { console.warn("catch@navigate closeModals", eMod); }
         pendingDelKey = null;
         editSumId = null;
         pendingRestoreIdx = null;
@@ -18838,7 +18853,7 @@ function rbTextHtml(t) {
         if (v > 0) daysRead++;
         if (v > bestV) { bestV = v; bestDay = d; }
       });
-      const dayNames = ["الأحد", "الاتنين", "التلاتا", "الأربعا", "الخميس", "الجمعة", "السبت"];
+      const dayNames = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
       let bestName = "";
       try { if (bestDay) bestName = dayNames[new Date(bestDay + "T12:00:00").getDay()]; } catch (eC16764_1) { console.warn("catch@16764 weekReviewHtml 1", eC16764_1); }
       let bookLine = "";
@@ -18955,9 +18970,9 @@ function rbTextHtml(t) {
           const maxM = Math.max(1, ...mons.map(x => x.pages));
           const mName = (mm) => ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"][Number(mm) - 1] || "";
           const row = (lbl, x, max) => `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px dashed var(--border);">
-            <span class="t-meta" style="min-width:84px;font-weight:700;font-size:12px;white-space:nowrap;">${lbl}</span>
-            <span class="tw-bar" style="flex:1;min-width:40px;"><span style="width:${Math.round((x.pages / max) * 100)}%"></span></span>
-            <span class="t-meta" style="min-width:112px;text-align:end;">${toArNum(x.pages)} صفحة · ${toArNum(x.minutes)} د</span>
+            <span class="t-meta" style="min-width:78px;font-weight:700;font-size:12px;white-space:nowrap;">${lbl}</span>
+            <span class="tw-bar" style="flex:1;min-width:36px;"><span style="width:${Math.round((x.pages / max) * 100)}%"></span></span>
+            <span class="t-meta" style="min-width:92px;text-align:end;white-space:nowrap;font-size:12px;">${toArNum(x.pages)} صفحة · ${toArNum(x.minutes)} د</span>
           </div>`;
           return `<div class="card mb-3">
             <h2 class="t-h2 mb-2" style="font-size:15px;">آخر ٨ أسابيع</h2>
