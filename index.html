@@ -3497,6 +3497,13 @@ html #view-search .gs-filter-chips{ display:flex!important; flex-wrap:nowrap!imp
 html #view-search .gs-filter-chips::-webkit-scrollbar{ display:none; }
 html #view-search .gs-filter-chips .chip{ flex:0 0 auto!important; min-height:44px!important; height:auto!important; padding:0 12px!important; font-size:12.5px!important; border-radius:999px!important; white-space:nowrap!important; }
 html #view-search .gs-filter-chips .chip.active{ background:var(--jz-brand)!important; border-color:var(--jz-brand)!important; color:var(--jz-on-brand)!important; font-weight:700!important; }
+html .bk-harvest{ padding:14px 16px!important; border-radius:16px!important; border:1px solid var(--jz-line)!important; background:var(--jz-paper-2)!important; margin-bottom:12px!important; }
+html .bk-hv-pills{ display:flex!important; flex-wrap:wrap!important; gap:6px!important; margin:8px 0 10px!important; }
+html .bk-hv-pill{ display:inline-flex; align-items:center; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; background:var(--jz-paper); border:1px solid var(--jz-line); color:var(--jz-ink-2); }
+html .kb-book-acts{ display:flex!important; flex-wrap:wrap!important; gap:6px!important; align-items:center!important; margin:6px 0 14px!important; }
+html .kb-book-acts .btn, html .kb-book-acts .kb-link, html .kb-book-acts .kb-danger{ min-height:44px!important; padding:0 12px!important; font-size:13px!important; }
+html .kb-edit-form{ padding:12px!important; border-radius:14px!important; border:1px solid var(--jz-line-2)!important; background:var(--jz-paper-2)!important; margin:6px 0 14px!important; display:flex; flex-direction:column; gap:8px; }
+html .bk-remind{ padding:12px 14px!important; border-radius:14px!important; border:1px dashed var(--jz-line-2)!important; background:var(--jz-paper-2)!important; margin-bottom:12px!important; }
 
 /* V24 — توسيع مساحة القراءة في القارئ + توحيد الكروت وتناسق الشاشات في الـ٣ ثيمات */
 html .rb-top{ padding:4px 10px!important; border-radius:14px!important; margin:4px 10px 0!important; border:1px solid var(--jz-line)!important; }
@@ -6270,6 +6277,9 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
           currentPage: 0, dailyPages: 10, stationInterval: 15,
           customPages: null, resumeThread: "", started: false, lastAt: 0
         };
+      } else {
+        if (!(Number(state.bookProgress[bookId].dailyPages) > 0)) state.bookProgress[bookId].dailyPages = 10;
+        if (!(Number(state.bookProgress[bookId].stationInterval) > 0)) state.bookProgress[bookId].stationInterval = 15;
       }
       return state.bookProgress[bookId];
     }
@@ -16170,12 +16180,27 @@ function rbTextHtml(t) {
     function jzSplitByChapters(chapters) {
       const pages = [], out = [];
       chapters.forEach(function (ch) {
-        const words = String(ch.text || "").split(/\s+/).filter(Boolean);
-        if (!words.length) return;
+        const rawParas = String(ch.text || "").split(/\n+/).map(function (s) { return s.replace(/\s+/g, " ").trim(); }).filter(Boolean);
+        if (!rawParas.length) return;
+        if (ch.title && rawParas.length > 1 && rawParas[0] === String(ch.title).trim()) rawParas.shift();
         const from = pages.length + 1;
-        for (let i = 0; i < words.length; i += JZ_WORDS_PER_PAGE) {
-          pages.push(words.slice(i, i + JZ_WORDS_PER_PAGE).join(" "));
-        }
+        let cur = [], curW = 0;
+        const flush = function () { if (cur.length) { pages.push(cur.join("\n\n")); cur = []; curW = 0; } };
+        rawParas.forEach(function (p) {
+          const w = p.split(" ").filter(Boolean);
+          if (!w.length) return;
+          if (w.length > JZ_WORDS_PER_PAGE) {
+            if (curW > 0) flush();
+            for (let i = 0; i < w.length; i += JZ_WORDS_PER_PAGE) {
+              pages.push(w.slice(i, i + JZ_WORDS_PER_PAGE).join(" "));
+            }
+            return;
+          }
+          if (curW > 0 && curW + w.length > JZ_WORDS_PER_PAGE) flush();
+          cur.push(p);
+          curW += w.length;
+        });
+        flush();
         if (pages.length >= from) out.push({ title: ch.title, from: from, to: pages.length });
       });
       return { pages: pages, chapters: out };
@@ -16193,27 +16218,61 @@ function rbTextHtml(t) {
       if (!opfBytes) throw new Error("no-opf");
       const odoc = new DOMParser().parseFromString(jzU8ToStr(opfBytes), "application/xml");
       const baseDir = opfPath.indexOf("/") >= 0 ? opfPath.slice(0, opfPath.lastIndexOf("/") + 1) : "";
-      const titleEl = odoc.querySelector("metadata title, title");
-      const creatorEl = odoc.querySelector("metadata creator, creator");
-      const title = titleEl ? titleEl.textContent.trim() : "";
-      const author = creatorEl ? creatorEl.textContent.trim() : "";
+      const _xmlText = function (doc, local) {
+        try {
+          const ns = doc.getElementsByTagNameNS("*", local);
+          if (ns && ns.length && ns[0].textContent && ns[0].textContent.trim()) return ns[0].textContent.trim();
+        } catch (e) {}
+        const el = doc.querySelector("metadata " + local + ", " + local);
+        return el && el.textContent ? el.textContent.trim() : "";
+      };
+      const _epubPath = function (base, rel) {
+        const clean = String(rel || "").split("#")[0].replace(/^\/+/, "");
+        const parts = (String(base || "") + clean).split("/");
+        const out = [];
+        for (let i = 0; i < parts.length; i++) {
+          const seg = parts[i];
+          if (!seg || seg === ".") continue;
+          if (seg === "..") { if (out.length) out.pop(); continue; }
+          out.push(seg);
+        }
+        return out.join("/");
+      };
+      const _zipRead = async function (base, rel) {
+        const p1 = _epubPath(base, rel);
+        let b = await zip.read(p1);
+        if (!b) {
+          try { b = await zip.read(decodeURIComponent(p1)); } catch (e) {}
+        }
+        return b;
+      };
+      const title = _xmlText(odoc, "title");
+      const author = _xmlText(odoc, "creator");
       const manifest = {};
       odoc.querySelectorAll("manifest item").forEach(function (it) {
         manifest[it.getAttribute("id")] = { href: it.getAttribute("href") || "", type: it.getAttribute("media-type") || "", props: it.getAttribute("properties") || "" };
       });
       /* خريطة العناوين من الـnav (EPUB3) أو الـNCX (EPUB2) — مش من تخمين السطور */
       const tocMap = {};
+      const _putToc = function (base, rawHref, label) {
+        const h = String(rawHref || "").split("#")[0];
+        if (!h || !label) return;
+        const full = _epubPath(base, h);
+        if (!tocMap[h]) tocMap[h] = label;
+        if (!tocMap[full]) tocMap[full] = label;
+        try { const dec = decodeURIComponent(full); if (!tocMap[dec]) tocMap[dec] = label; } catch (e) {}
+      };
       try {
         let navHref = "";
         Object.keys(manifest).forEach(function (k) { if (/nav/.test(manifest[k].props)) navHref = manifest[k].href; });
         if (navHref) {
-          const navBytes = await zip.read(baseDir + navHref);
+          const navBytes = await _zipRead(baseDir, navHref);
+          const navBase = _epubPath(baseDir, navHref).replace(/[^/]*$/, "");
           if (navBytes) {
             const ndoc = new DOMParser().parseFromString(jzU8ToStr(navBytes), "text/html");
             ndoc.querySelectorAll("nav a[href]").forEach(function (a) {
-              const href = a.getAttribute("href").split("#")[0];
               const label = String(a.textContent || "").replace(/\s+/g, " ").trim();
-              if (href && label && !tocMap[href]) tocMap[href] = label;
+              _putToc(navBase, a.getAttribute("href"), label);
             });
           }
         }
@@ -16221,16 +16280,14 @@ function rbTextHtml(t) {
           let ncxHref = "";
           Object.keys(manifest).forEach(function (k) { if (/ncx/.test(manifest[k].type)) ncxHref = manifest[k].href; });
           if (ncxHref) {
-            const ncxBytes = await zip.read(baseDir + ncxHref);
+            const ncxBytes = await _zipRead(baseDir, ncxHref);
+            const ncxBase = _epubPath(baseDir, ncxHref).replace(/[^/]*$/, "");
             if (ncxBytes) {
               const xdoc = new DOMParser().parseFromString(jzU8ToStr(ncxBytes), "application/xml");
               xdoc.querySelectorAll("navPoint").forEach(function (np) {
                 const lbl = np.querySelector("navLabel text");
                 const src = np.querySelector("content");
-                if (lbl && src) {
-                  const href = String(src.getAttribute("src") || "").split("#")[0];
-                  if (href && !tocMap[href]) tocMap[href] = String(lbl.textContent || "").replace(/\s+/g, " ").trim();
-                }
+                if (lbl && src) _putToc(ncxBase, src.getAttribute("src"), String(lbl.textContent || "").replace(/\s+/g, " ").trim());
               });
             }
           }
@@ -16245,11 +16302,14 @@ function rbTextHtml(t) {
       const chapters = [];
       for (let i = 0; i < spine.length; i++) {
         const href = spine[i];
-        const bytes = await zip.read(baseDir + href);
+        const bytes = await _zipRead(baseDir, href);
         if (!bytes) continue;
         const text = jzEpubText(jzU8ToStr(bytes));
         if (!text || text.length < 2) continue;
-        const label = tocMap[href] || tocMap[decodeURIComponent(href)] || "";
+        const full = _epubPath(baseDir, href);
+        let dec = full;
+        try { dec = decodeURIComponent(full); } catch (e) {}
+        const label = tocMap[full] || tocMap[dec] || tocMap[href] || "";
         chapters.push({ title: label || ("باب " + (chapters.length + 1)), text: text });
       }
       if (!chapters.length) throw new Error("no-text");
@@ -16260,20 +16320,18 @@ function rbTextHtml(t) {
       if (!file) return;
       if (file.size > 40 * 1024 * 1024) { toast("الملف كبير جداً (أكبر من ٤٠ ميجا)", true); return; }
       try { toast("جارٍ فتح الكتاب…"); } catch (e) { console.warn("catch@jzImportEpubFile toast", e); }
-      const t0 = (window.performance && performance.now) ? performance.now() : Date.now();
       try {
         const buf = await file.arrayBuffer();
         const epub = await jzReadEpub(buf);
         const split = jzSplitByChapters(epub.chapters);
         if (!split.pages.length) { toast("مقدرتش أطلع نص من الكتاب ده", true); return; }
-        const ms = Math.round(((window.performance && performance.now) ? performance.now() : Date.now()) - t0);
         const tEl = document.getElementById("nbCbTitle");
         if (tEl && !String(tEl.value || "").trim()) tEl.value = epub.title;
         const aEl = document.getElementById("nbCbAuthor");
         if (aEl && !String(aEl.value || "").trim()) aEl.value = epub.author;
         if (ta) ta.value = split.pages.join("\n\n");
         jzCreateImportedBook({ title: epub.title, author: epub.author, pillarId: (document.getElementById("nbCbPillar") || {}).value || "P4", pages: split.pages, chapters: split.chapters, source: "EPUB" });
-        try { toast("اتفتح «" + epub.title + "» · " + toArNum(split.pages.length) + " صفحة · " + toArNum(split.chapters.length) + " باب · " + toArNum(ms) + "ms"); } catch (e) { console.warn("catch@jzImportEpubFile done", e); }
+        try { toast("اتفتح «" + epub.title + "» · " + toArNum(split.pages.length) + " صفحة · " + toArNum(split.chapters.length) + " باب"); } catch (e) { console.warn("catch@jzImportEpubFile done", e); }
       } catch (e) {
         const code = String(e && e.message || e);
         if (code === "drm") toast("الكتاب ده مقفول (DRM)، جذر مابيفتحهوش", true);
@@ -19289,6 +19347,7 @@ function rbTextHtml(t) {
         </div>
 
         ${monthlyArchiveHtml()}
+        ${typeof bkReminderHtml === "function" ? bkReminderHtml(true) : ""}
         <div class="flex-row mb-4" style="gap:8px;flex-wrap:wrap;">
           <button type="button" class="btn btn-ghost btn-sm" onclick="navigate('wird')">الوِرد</button>
         </div>
@@ -20730,20 +20789,61 @@ function rbTextHtml(t) {
           ${bookTotalTermsCount > 0 ? (bookTerms.map(t => renderCapturedTermCard(t, "bk")).join("") + coreCardsHtml) : `<div class="card text-center"><p class="t-meta">لم تلتقط مصطلحات من هذا الكتاب بعد.</p></div>`}
         `;
       } else {
+        const bookHighlights = (state.rbHighlights || []).filter(h => h && h.bookId === b.id).slice().sort((a, c) => (Number(a.page) || 0) - (Number(c.page) || 0));
+        const bookSums = (state.bookSummaries || []).filter(s => s && s.bookId === b.id);
+        const hlNoteIds = new Set(bookHighlights.map(h => h && h.noteId ? String(h.noteId) : "").filter(Boolean));
+        const sumIds = new Set(bookSums.map(s => s && s.id != null ? String(s.id) : "").filter(Boolean));
+        const pureBookNotes = bookNotes.filter(n => n && !hlNoteIds.has(String(n.id || "")));
+        const pureNonSumNotesCount = pureBookNotes.filter(n => !sumIds.has(String(n.id || ""))).length;
+        const hasHarvest = (bookHighlights.length + pureNonSumNotesCount + bookSums.length + bookTotalTermsCount) > 0;
+        const harvestCard = hasHarvest ? `
+          <div class="bk-harvest" id="bkHarvestCard">
+            <div class="flex-between mb-1">
+              <strong class="t-title" style="font-size:15px;">حصادك من هذا الكتاب</strong>
+              <button type="button" class="btn btn-secondary btn-sm" style="min-height:44px;" onclick="nbExportOpen('${b.id}')">صدّر حصاد الكتاب</button>
+            </div>
+            <div class="bk-hv-pills">
+              <span class="bk-hv-pill">${toArNum(bookHighlights.length)} تظليل</span>
+              <span class="bk-hv-pill">${toArNum(pureNonSumNotesCount)} فائدة</span>
+              <span class="bk-hv-pill">${toArNum(bookSums.length)} خلاصة محطة</span>
+              <span class="bk-hv-pill">${toArNum(bookTotalTermsCount)} مصطلح</span>
+            </div>
+          </div>` : "";
+        const hlCardsHtml = bookHighlights.length ? `
+          <div class="card">
+            <h3 class="t-title mb-2">تظليلاتك في هذا الكتاب (${toArNum(bookHighlights.length)})</h3>
+            ${bookHighlights.map(h => {
+              const hc = HL_COLORS.filter(c => c.id === h.color)[0] || HL_COLORS[0] || { bg: "#E6C972", label: "تظليل" };
+              const pgLbl = rbPageLabel(b, Number(h.page) || 1);
+              return `<div class="mk-card">
+                <div class="mk-card-body">
+                  <div class="t-meta" style="display:flex;align-items:center;gap:6px;font-weight:700;"><span class="mk-dot" style="background:${escapeHTML(hc.bg)};"></span><span>ص ${pgLbl} — ${escapeHTML(hc.label)}</span></div>
+                  ${h.text ? `<p class="mk-hl-quote">«${escapeHTML(String(h.text).trim())}»</p>` : ""}
+                  ${h.note ? `<p class="mk-hl-note">ملاحظة: ${escapeHTML(String(h.note).trim())}</p>` : ""}
+                  <div class="mk-acts">
+                    ${b.textId ? `<button type="button" class="btn btn-secondary btn-sm" onclick="openReaderAtPage('${b.id}', ${Number(h.page) || 1}, true)">افتح في القارئ</button>` : ""}
+                    <button type="button" class="btn btn-ghost btn-sm" onclick="buildQuoteCards('${h.id}')">بطاقة صورة</button>
+                  </div>
+                </div>
+              </div>`;
+            }).join("")}
+          </div>` : "";
         tabContentHtml = `
+          ${harvestCard}
           <div class="card">
             <label for="bookDailyNoteIn" class="t-title mb-2" style="display:block;">تقييد سريع من الكتاب</label>
             <textarea id="bookDailyNoteIn" class="textarea mb-2" placeholder="اكتب فائدتك من صفحات اليوم..."></textarea>
             <p class="t-meta mb-2">${noteFrom > 0 ? "تُسجَّل على " + fmtPageRangeHtml(noteFrom, noteTo, b) + "." : "تُسجَّل تقييداً عاماً على الكتاب."}</p>
             <button type="button" class="btn btn-primary btn-sm" onclick="saveBookDailyNote('${b.id}', ${noteFrom}, ${noteTo})">حفظ في الكتاب والكراسة</button>
           </div>
+          ${hlCardsHtml}
           ${recentLogs.length ? `
             <div class="card">
               <h3 class="t-title mb-2">سجل قراءتك اليومي في هذا الكتاب</h3>
               ${recentLogs.map(l => `<div class="flex-between t-meta" style="padding:5px 0;border-bottom:1px solid var(--border);"><span>${fmtDateAr(l.date)}</span><strong><bdi>${BU.short} ${toArNum(rbLabelNum(b, l.fromPage))} ← ${toArNum(rbLabelNum(b, l.toPage))}</bdi> (${arCount(l.pagesRead, BU.forms)})</strong><button type="button" class="btn btn-ghost btn-sm" onclick="deleteReadingLog('${l.id}')">${pendingDelKey === 'log_' + l.id ? 'تأكيد الحذف؟' : 'حذف'}</button></div>`).join("")}
             </div>
           ` : ""}
-          ${bookNotes.length ? bookNotes.map(n => `
+          ${pureBookNotes.length ? pureBookNotes.map(n => `
             <article class="card">
               <div class="flex-between mb-1">
                 <span class="badge badge-primary">${escapeHTML(n.tagType || "كتب")}</span>
@@ -20755,10 +20855,17 @@ function rbTextHtml(t) {
                 <button type="button" class="btn btn-ghost btn-sm" onclick="deleteBookNoteFromPage('${n.id}')">${pendingDelKey === 'bnote_' + n.id ? 'تأكيد الحذف؟' : 'حذف'}</button>
               </div>
             </article>
-          `).join("") : `<div class="card text-center"><p class="t-meta">لا توجد فوائد مسجلة لهذا الكتاب بعد.</p></div>`}
+          `).join("") : (!bookHighlights.length ? `<div class="card text-center"><p class="t-meta">لا توجد فوائد أو تظليلات مسجلة لهذا الكتاب بعد.</p></div>` : "")}
         `;
       }
 
+      const _bkHls = (state.rbHighlights || []).filter(h => h && h.bookId === b.id);
+      const _bkHlCount = _bkHls.length;
+      const _bkHlNoteSet = new Set(_bkHls.map(h => h && h.noteId ? String(h.noteId) : "").filter(Boolean));
+      const _bkPureNotesCount = bookNotes.filter(n => n && !_bkHlNoteSet.has(String(n.id || ""))).length;
+      const _bkSumCount = (state.bookSummaries || []).filter(s => s && s.bookId === b.id).length;
+      const _bkAnyHarvest = (_bkHlCount + bookNotes.length + _bkSumCount + bookTotalTermsCount) > 0;
+      const _bkHarvestTabCount = _bkHlCount + _bkPureNotesCount;
       try { jzSaveRoute(); } catch (eC18252_1) { console.warn("catch@18252 _rowHtml> 1", eC18252_1); }
       document.getElementById("view-book").innerHTML = `
         <button type="button" class="bk-back" onclick="navBackTo('tree')"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>الشجرة</button>
@@ -20785,6 +20892,7 @@ function rbTextHtml(t) {
           ${(typeof ADVISORY !== "undefined" && ADVISORY.some(a => a && a.id === b.id)) ? `<button type="button" class="bk-act" id="bkJzGoPath" onclick="navigate('tree');treeGo('paths')">ارجع إلى المسارات ↗</button>` : ""}
           <div class="bk-acts">
             ${b.textId ? `<button type="button" class="bk-act" onclick="openBookSearch('${b.id}')">ابحث في الكتاب</button>` : ""}
+            ${_bkAnyHarvest ? `<button type="button" class="bk-act" id="bkExportHarvestBtn" onclick="nbExportOpen('${b.id}')">صدّر حصاد الكتاب</button>` : ""}
             ${b.url ? `<a class="bk-act" href="${b.url}" target="_blank" rel="noopener noreferrer">${escapeHTML(b.linkLabel || "النص الكامل في الشاملة ↗")}</a>` : (b.noBook ? `<span class="bk-act-dim">دليل داخل التطبيق</span>` : `<span class="bk-act-dim">يُقتنى ورقياً</span>`)}
             ${isLecture ? "" : `<button type="button" class="bk-act" onclick="editingCustomPages=!editingCustomPages;renderBookView();">${editingCustomPages ? "إغلاق تعديل الصفحات" : "عدّل صفحات طبعتك"}</button>`}
             ${(b.coverCredit || b.textSourceNote) ? `<button type="button" class="bk-act bk-act-icon" onclick="openBookInfoSheet('${b.id}')" aria-label="مصدر الغلاف والترقيم">مصدر الغلاف</button>` : ""}
@@ -20845,7 +20953,7 @@ function rbTextHtml(t) {
         <div class="seg-tabs cols-3" role="tablist">
           <button type="button" role="tab" aria-selected="${curBookTab === "stations"}" class="seg-btn ${curBookTab === "stations" ? "active" : ""}" onclick="curBookTab='stations';renderBookView();">المحطات (${toArNum(stations.length)})</button>
           <button type="button" role="tab" aria-selected="${curBookTab === "terms"}" class="seg-btn ${curBookTab === "terms" ? "active" : ""}" onclick="curBookTab='terms';renderBookView();">المصطلحات (${toArNum(bookTotalTermsCount)})</button>
-          <button type="button" role="tab" aria-selected="${curBookTab === "notes"}" class="seg-btn ${curBookTab === "notes" ? "active" : ""}" onclick="curBookTab='notes';renderBookView();">الفوائد (${toArNum(bookNotes.length)})</button>
+          <button type="button" role="tab" aria-selected="${curBookTab === "notes"}" class="seg-btn ${curBookTab === "notes" ? "active" : ""}" onclick="curBookTab='notes';renderBookView();">الحصاد (${toArNum(_bkHarvestTabCount)})</button>
         </div>
 
         ${tabContentHtml}
@@ -21296,7 +21404,8 @@ function rbTextHtml(t) {
       hl.forEach(function (h) { if (h.bookId && ids.indexOf(h.bookId) < 0) ids.push(h.bookId); });
       sums.forEach(function (x) { if (x.bookId && ids.indexOf(x.bookId) < 0) ids.push(x.bookId); });
       notes.forEach(function (n) { if (n.sourceId && ids.indexOf(n.sourceId) < 0) ids.push(n.sourceId); });
-      const out = [isPlain ? "جِذر — كراستي" : "# جِذر — كراستي", ""];
+      const _expHeading = bookId ? ("جِذر — حصاد " + nameOf(bookId)) : "جِذر — كراستي";
+      const out = [isPlain ? _expHeading : "# " + _expHeading, ""];
       ids.forEach(function (id) {
         out.push(isPlain ? "━━ " + nameOf(id) + " ━━" : "## " + nameOf(id), "");
         hl.filter(function (h) { return h.bookId === id; })
@@ -21345,8 +21454,9 @@ function rbTextHtml(t) {
       return out.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
     }
     let nbExportFmt = "md";
-    function nbExportOpen() {
+    function nbExportOpen(preBookId) {
       let host = document.getElementById("nbExportSheet");
+      const _pre = preBookId ? String(preBookId) : "";
       const B = getAllBooks().filter(function (b) {
         const hasHl = (state.rbHighlights || []).some(function (h) { return h && h.bookId === b.id; });
         const hasSm = (state.bookSummaries || []).some(function (s) { return s && s.bookId === b.id; });
@@ -21355,7 +21465,7 @@ function rbTextHtml(t) {
         const hasTm = (state.capturedTerms || []).some(function (t) {
           return t && (t.sources || []).some(function (x) { return x && String(x.bookId) === String(b.id); });
         });
-        return hasHl || hasSm || hasNt || hasTm;
+        return hasHl || hasSm || hasNt || hasTm || (_pre && String(b.id) === _pre);
       });
       if (!host) {
         host = document.createElement("div");
@@ -21367,9 +21477,10 @@ function rbTextHtml(t) {
         host.onclick = function (ev) { if (ev.target === host) host.classList.remove("open"); };
         document.body.appendChild(host);
       }
+      const _preBk = _pre ? getBookById(_pre) : null;
       host.innerHTML = '<div class="modal-box" tabindex="-1">' +
         '<div class="mj-sheet-head"><div class="mj-grab" aria-hidden="true"></div>' +
-          '<div class="mj-sheet-title">تصدير الكراسة</div>' +
+          '<div class="mj-sheet-title">' + (_preBk ? ('تصدير حصاد: ' + escapeHTML(_preBk.title)) : 'تصدير الكراسة') + '</div>' +
           '<div class="mj-sheet-sub">اختر صيغة Markdown (لـ Obsidian وNotion) أو نصاً عادياً جاهزاً للمشاركة.</div></div>' +
         '<div class="mj-sheet-body">' +
           '<div class="flex-row mb-2" style="gap:8px;">' +
@@ -21388,6 +21499,7 @@ function rbTextHtml(t) {
           '<button type="button" class="mj-secondary" id="nbExportDl">نزّل .' + (nbExportFmt === "plain" ? "txt" : "md") + '</button>' +
         '</div></div>';
       const sel = document.getElementById("nbExportScope");
+      if (_pre && sel) sel.value = _pre;
       const prev = document.getElementById("nbExportPreview");
       const dlBtn = document.getElementById("nbExportDl");
       const bMd = document.getElementById("nbExpFmtMd");
@@ -21414,10 +21526,11 @@ function rbTextHtml(t) {
         if (!txt) { toast("مفيش حاجة تتصدّر لسه", true); return; }
         try {
           const isPl = nbExportFmt === "plain";
+          const _sc = sel.value || "";
           const blob = new Blob([txt], { type: (isPl ? "text/plain" : "text/markdown") + ";charset=utf-8" });
           const a = document.createElement("a");
           a.href = URL.createObjectURL(blob);
-          a.download = "jidhr-notebook-" + todayISO() + (isPl ? ".txt" : ".md");
+          a.download = (_sc ? ("jidhr-book-" + _sc + "-") : "jidhr-notebook-") + todayISO() + (isPl ? ".txt" : ".md");
           document.body.appendChild(a); a.click();
           setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
           toast("اتنزّل الملف");
@@ -21593,7 +21706,9 @@ function rbTextHtml(t) {
     function deleteCustomBook(id) {
       const b = getBookById(id);
       if (!b) { pendingDeleteBookId = null; return; }
+      const _tid = (b && b.textId) || ("LOCAL-" + id);
       state.customBooks = state.customBooks.filter(x => x.id !== id);
+      if (typeof nbEditBookId !== "undefined" && String(nbEditBookId || "") === String(id)) nbEditBookId = null;
       delete state.bookProgress[id];
       state.bookSummaries = (state.bookSummaries || []).filter(x => x.bookId !== id);
       state.readingLog = (state.readingLog || []).filter(l => l.bookId !== id);
@@ -21621,14 +21736,12 @@ function rbTextHtml(t) {
       try { if (state.timer && String(state.timer.bookId || "") === String(id)) state.timer = null; } catch (eT) { console.warn("catch@19084 deleteCustomBook", eT); }
       try { if (String(curBookId || "") === String(id)) curBookId = null; } catch (eC) { console.warn("catch@19085 deleteCustomBook", eC); }
       try { if (String(rbBookId || "") === String(id)) rbBookId = null; } catch (eB) { console.warn("catch@19086 deleteCustomBook", eB); }
-   /* b216 — تنضيف مخلفات النسخ القديمة */
+      /* b216 — تنضيف مخلفات النسخ القديمة */
       try { idbDelText("local-" + id); } catch (e) { console.warn("catch@19088 deleteCustomBook", e); }
-      try { delete RB_TEXTS["LOCAL-" + id]; } catch (e) { console.warn("catch@19089 deleteCustomBook", e); }
+      try { delete RB_TEXTS["LOCAL-" + id]; if (_tid) delete RB_TEXTS[_tid]; } catch (e) { console.warn("catch@19089 deleteCustomBook", e); }
       /* v287 — النص من IndexedDB كمان، مش من الذاكرة بس */
       try {
-        const _gone = (state.customBooks || []).find(function (x) { return String(x.id) === String(id); });
-        const _tid = (_gone && _gone.textId) || ("LOCAL-" + id);
-        if (String(_tid).indexOf("LOCAL-") === 0) idbDelText(_tid).then(function (okDel) { if (!okDel) console.warn("catch@deleteCustomBook idbDelText", _tid); }).catch(function (eDel) { console.warn("catch@deleteCustomBook idbDelText", eDel); });
+        if (_tid && String(_tid).indexOf("LOCAL-") === 0) idbDelText(_tid).then(function (okDel) { if (!okDel) console.warn("catch@deleteCustomBook idbDelText", _tid); }).catch(function (eDel) { console.warn("catch@deleteCustomBook idbDelText", eDel); });
       } catch (e) { console.warn("catch@deleteCustomBook idb", e); }
       try { widxInvalidate(id); } catch (e) { console.warn("catch@19090 deleteCustomBook", e); }
       pendingDeleteBookId = null;
@@ -22085,8 +22198,62 @@ function rbTextHtml(t) {
       `;
     }
 
+    let nbEditBookId = null;
+    function startEditCustomBook(id) {
+      nbEditBookId = String(id);
+      pendingDeleteBookId = null;
+      renderNbBooks();
+      try { const inp = document.getElementById("nbEditBkTitle"); if (inp) inp.focus(); } catch (e) {}
+    }
+    function cancelEditCustomBook() {
+      nbEditBookId = null;
+      renderNbBooks();
+    }
+    function saveEditCustomBook(id) {
+      const b = (state.customBooks || []).find(function (x) { return x && String(x.id) === String(id); });
+      if (!b) { nbEditBookId = null; renderNbBooks(); return; }
+      const title = ((document.getElementById("nbEditBkTitle") || {}).value || "").trim();
+      const author = ((document.getElementById("nbEditBkAuthor") || {}).value || "").trim() || "مؤلف غير محدد";
+      const pid = ((document.getElementById("nbEditBkPillar") || {}).value || b.pillarId || "P4");
+      if (title.length < 2) { toast("اكتب اسم الكتاب (حرفين على الأقل)", true); return; }
+      const pillar = PILLARS.find(function (x) { return x.id === pid; }) || PILLARS[0];
+      b.title = title;
+      b.author = author;
+      b.pillarId = pillar.id;
+      b.coverBg = pillar.color;
+      try {
+        if (b.textId && RB_TEXTS[b.textId]) {
+          RB_TEXTS[b.textId].title = title;
+          RB_TEXTS[b.textId].author = author;
+        }
+        if (b.textId && String(b.textId).indexOf("LOCAL-") === 0 && typeof idbGetText === "function") {
+          idbGetText(b.textId).then(function (tx) {
+            if (tx && typeof tx === "object") {
+              tx.title = title;
+              tx.author = author;
+              jzIdbSetText(b.textId, tx).catch(function () {});
+            }
+          }).catch(function () {});
+        }
+      } catch (e) { console.warn("catch@saveEditCustomBook", e); }
+      nbEditBookId = null;
+      persist(true);
+      renderNbBooks();
+      toast("تم حفظ بيانات الكتاب");
+    }
+
     function renderNbBooks() {
-      const books = getAllBooks().filter(b => state.bookProgress[b.id] && state.bookProgress[b.id].started);
+      const books = getAllBooks().filter(b => (state.bookProgress[b.id] && state.bookProgress[b.id].started) || String(b.id).indexOf("CB-") === 0);
+      books.sort(function (a, c) {
+        const aC = String(a.id).indexOf("CB-") === 0;
+        const cC = String(c.id).indexOf("CB-") === 0;
+        const aS = !!(state.bookProgress[a.id] && state.bookProgress[a.id].started);
+        const cS = !!(state.bookProgress[c.id] && state.bookProgress[c.id].started);
+        if (aC && !aS && !(cC && !cS)) return -1;
+        if (cC && !cS && !(aC && !aS)) return 1;
+        if (aC && cC) return (Number(c.addedAt) || 0) - (Number(a.addedAt) || 0);
+        return 0;
+      });
       const addCard = `<div class="kb-add">
         <div class="kb-add-head">
           <strong class="kb-add-t">أضف كتاباً من عندك</strong>
@@ -22109,25 +22276,52 @@ function rbTextHtml(t) {
         </div>` : ""}
       </div>`;
       document.getElementById("nbBooksPane").innerHTML = addCard + (books.length ? books.map(b => {
-        const bp = state.bookProgress[b.id];
+        const bp = state.bookProgress[b.id] || { started: false, currentPage: 0 };
+        const isStarted = !!bp.started;
+        const isCustom = String(b.id).indexOf("CB-") === 0;
         const totalP = getBookTotalPages(b);
         /* V24 — كتاب من غير صفحات كان بيطلع «مكتمل ١٠٠٪» فوراً */
-        const isDone = bookIsFinished(b);
-        const pct = Math.max(2, Math.min(100, Math.round((progressPageOf(b.id) / Math.max(1, totalP)) * 100)));
+        const isDone = isStarted && bookIsFinished(b);
+        const curShow = Math.max(1, Number(bp.currentPage) || 1);
+        const pct = isStarted ? Math.max(2, Math.min(100, Math.round((progressPageOf(b.id) / Math.max(1, totalP)) * 100))) : 0;
+        const metaTxt = isDone
+          ? `مكتمل · ${bookUnitOf(b).short} ${rbPageLabel(b, curShow)} من ${rbPageLabel(b, totalP)}`
+          : (isStarted
+            ? `قيد القراءة · ${bookUnitOf(b).short} ${rbPageLabel(b, curShow)} من ${rbPageLabel(b, totalP)}`
+            : `كتاب مضاف · ${totalP ? arCount(totalP, "page") : "جاهز للقراءة"}`);
+        const isEditing = isCustom && String(nbEditBookId) === String(b.id);
         return `
           <article class="kb-book" role="button" tabindex="0" onclick="openBook('${b.id}')" onkeydown="if(event.key==='Enter'){openBook('${b.id}');}">
             <div class="kb-book-cover"><div class="book-svg-wrap${b.coverImg ? " has-photo" : ""}">${renderBookCoverSvg(b, true)}</div></div>
             <div class="kb-book-main">
               <h3 class="kb-book-title">${escapeHTML(b.title)}</h3>
-              <p class="kb-book-meta">${isDone ? "مكتمل" : "قيد القراءة"} · ${bookUnitOf(b).short} ${rbPageLabel(b, bp.currentPage)} من ${rbPageLabel(b, totalP)}</p>
-              <div class="kb-bar"><span style="width:${pct}%"></span></div>
+              <p class="kb-book-meta">${escapeHTML(b.author || "")}${b.author ? " · " : ""}${metaTxt}</p>
+              ${isStarted ? `<div class="kb-bar"><span style="width:${pct}%"></span></div>` : ""}
             </div>
             <span class="mj-chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
           </article>
-          <div class="kb-book-del"><button type="button" class="kb-link" onclick="event.stopPropagation();openReaderAt('${b.id}')">تابع القراءة من ص ${rbPageLabel(b, bp.currentPage)}</button></div>
-          ${String(b.id).indexOf("CB-") === 0 ? (String(pendingDeleteBookId) === String(b.id)
-            ? `<div class="kb-book-del"><button type="button" class="kb-danger" onclick="deleteCustomBook('${b.id}')">تأكيد حذف الكتاب</button><button type="button" class="kb-link" onclick="pendingDeleteBookId=null;renderNbBooks();">إلغاء</button></div>`
-            : `<div class="kb-book-del"><button type="button" class="kb-link" onclick="pendingDeleteBookId='${b.id}';renderNbBooks();">حذف الكتاب</button></div>`) : ""}
+          ${isEditing ? `
+            <div class="kb-edit-form" id="nbEditBkForm">
+              <label class="t-meta" for="nbEditBkTitle">اسم الكتاب</label>
+              <input id="nbEditBkTitle" type="text" class="kb-input" value="${escapeHTML(b.title)}" />
+              <label class="t-meta" for="nbEditBkAuthor">اسم المؤلف</label>
+              <input id="nbEditBkAuthor" type="text" class="kb-input" value="${escapeHTML(b.author || "")}" />
+              <label class="t-meta" for="nbEditBkPillar">المسار</label>
+              <select id="nbEditBkPillar" class="kb-input">${PILLARS.map(x => `<option value="${x.id}"${x.id === b.pillarId ? " selected" : ""}>${x.name}</option>`).join("")}</select>
+              <div class="flex-row" style="gap:8px;flex-wrap:wrap;margin-top:4px;">
+                <button type="button" class="btn btn-primary btn-sm" style="min-height:44px;" onclick="saveEditCustomBook('${b.id}')">حفظ التعديلات</button>
+                <button type="button" class="btn btn-ghost btn-sm" style="min-height:44px;" onclick="cancelEditCustomBook()">إلغاء</button>
+              </div>
+            </div>
+          ` : `
+            <div class="kb-book-acts">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation();openReaderAt('${b.id}')">${isStarted ? ("تابع القراءة من ص " + rbPageLabel(b, curShow)) : (b.textId ? "ابدأ القراءة" : "افتح الكتاب")}</button>
+              ${isCustom ? `<button type="button" class="btn btn-ghost btn-sm" onclick="event.stopPropagation();startEditCustomBook('${b.id}')">تعديل</button>` : ""}
+              ${isCustom ? (String(pendingDeleteBookId) === String(b.id)
+                ? `<button type="button" class="kb-danger" onclick="event.stopPropagation();deleteCustomBook('${b.id}')">تأكيد حذف الكتاب</button><button type="button" class="kb-link" onclick="event.stopPropagation();pendingDeleteBookId=null;renderNbBooks();">إلغاء</button>`
+                : `<button type="button" class="kb-link" onclick="event.stopPropagation();pendingDeleteBookId='${b.id}';renderNbBooks();">حذف الكتاب</button>`) : ""}
+            </div>
+          `}
         `;
       }).join("") : `<p class="kb-empty">لم تبدأ قراءة كتاب بعد.</p><button type="button" class="kb-cta" onclick="navigate('tree')">اذهب للشجرة</button>`);
     }
@@ -24249,7 +24443,13 @@ function rbTextHtml(t) {
     function copyBackupJson() {
       const txt = backupJsonText();
       const note = document.getElementById("backupSheetNote");
-      const done = function () { if (note) note.textContent = "اتنسخت نسخة JSON (" + toArNum(txt.length) + " حرف) — احفظها في ملف عندك."; try { toast("اتنسخت نسخة JSON"); } catch (eC21460_1) { console.warn("catch@21460 done 1", eC21460_1); } };
+      const done = function () {
+        state.lastBackupAt = Date.now();
+        persist(true);
+        if (note) note.textContent = "اتنسخت نسخة JSON (" + toArNum(txt.length) + " حرف) — احفظها في ملف عندك.";
+        try { if (curView === "settings") renderSettings(); } catch (eS) {}
+        try { toast("اتنسخت نسخة JSON"); } catch (eC21460_1) { console.warn("catch@21460 done 1", eC21460_1); }
+      };
       try {
         navigator.clipboard.writeText(txt).then(done, function () { try { toast("مش قادر أنسخ — استخدم «استعادة من نسخة» بعد ما تحفظ الملف", true); } catch (eC21462_1) { console.warn("catch@21462 done 1", eC21462_1); } });
       } catch (e) { try { toast("مش قادر أنسخ", true); } catch (eC21463_1) { console.warn("catch@21463 done 1", eC21463_1); } }
@@ -24698,6 +24898,46 @@ function rbTextHtml(t) {
         return "النسخة دي فيها كتبك المستوردة: " + toArNum(n) + (n === 1 ? " كتاب" : " كتاب") + " · " + size;
       } catch (e) { console.warn("catch@bkTextsSummary", e); return ""; }
     }
+    function bkSavedItemsCount() {
+      return (state.notes || []).length + (state.rbHighlights || []).length + (state.bookSummaries || []).length + (state.capturedTerms || []).length + (state.customBooks || []).length;
+    }
+    function bkNeedsReminder() {
+      const cnt = bkSavedItemsCount();
+      if (cnt < 3) return false;
+      const last = Number(state.lastBackupAt) || 0;
+      return !last || (Date.now() - last) > (14 * 86400000);
+    }
+    function bkLastDateLabel() {
+      const last = Number(state.lastBackupAt) || 0;
+      if (!last) return "لم تُصدَّر نسخة احتياطية على هذا الجهاز بعد.";
+      try {
+        const d = new Date(last);
+        if (!isNaN(d.getTime())) {
+          return "آخر نسخة احتياطية: " + d.toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" });
+        }
+      } catch (e) {}
+      return "آخر نسخة احتياطية محفوظة.";
+    }
+    function bkReminderHtml(compact) {
+      if (!bkNeedsReminder()) return "";
+      const cnt = bkSavedItemsCount();
+      const last = Number(state.lastBackupAt) || 0;
+      const msg = !last
+        ? ("لديك " + toArNum(cnt) + " عنصر محفوظ ولم تصدّر نسخة احتياطية بعد — احفظ نسخة على جهازك.")
+        : ("مضى أكثر من ١٤ يوماً منذ آخر نسخة احتياطية (" + toArNum(cnt) + " عنصر محفوظ).");
+      if (compact) {
+        return `<div class="bk-remind" id="statsBkRemind">
+          <div class="flex-between" style="gap:8px;flex-wrap:wrap;">
+            <span class="t-meta" style="flex:1;min-width:180px;">${msg}</span>
+            <button type="button" class="btn btn-secondary btn-sm" style="min-height:44px;" onclick="bkExportNow()">صدّر نسخة الآن</button>
+          </div>
+        </div>`;
+      }
+      return `<div class="bk-remind" id="bkRemindCard">
+        <p class="t-meta" style="margin:0 0 8px;font-weight:600;color:var(--ink);">${msg}</p>
+        <button type="button" class="btn btn-primary btn-sm" style="min-height:44px;" onclick="bkExportNow()">صدّر نسخة احتياطية الآن</button>
+      </div>`;
+    }
     function bkExportNow() {
       bkPayload(function (p) {
         try {
@@ -24707,10 +24947,14 @@ function rbTextHtml(t) {
           a.download = "jidhr-backup-" + todayISO() + ".json";
           document.body.appendChild(a); a.click();
           setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+          state.lastBackupAt = Date.now();
+          persist(true);
           const c = p.counts;
           const _tx = bkTextsSummary(p);
           const st = document.getElementById("bkStatus");
-          if (st) st.textContent = "آخر تصدير: " + toArNum(c.books) + " كتاب · " + toArNum(c.highlights) + " تظليل · " + toArNum(c.notes) + " ملاحظة · " + toArNum(c.terms) + " مصطلح" + (_tx ? " · " + _tx : "");
+          if (st) st.textContent = bkLastDateLabel() + " · " + toArNum(c.books) + " كتاب · " + toArNum(c.highlights) + " تظليل · " + toArNum(c.notes) + " ملاحظة · " + toArNum(c.terms) + " مصطلح" + (_tx ? " · " + _tx : "");
+          const r1 = document.getElementById("bkRemindCard"); if (r1) r1.remove();
+          const r2 = document.getElementById("statsBkRemind"); if (r2) r2.remove();
           toast("اتنزّلت النسخة الاحتياطية");
         } catch (e) { toast("مش قادر أنزّل النسخة", true); }
       });
@@ -24862,7 +25106,7 @@ function rbTextHtml(t) {
       } catch (eWhen) { console.warn("catch@22032 bkRenderSummary", eWhen); }
       body.innerHTML =
         '<div class="flex-between mb-2"><h3>الملف فيه</h3><button type="button" class="btn btn-ghost btn-sm" onclick="bkCloseSheet()">إغلاق</button></div>' +
-        '<p class="t-meta" style="margin:0 0 8px;">نسخة ' + toArNum(bkPending.payload.version) + ' · اتصدّرت ' + escapeHTML(when) + (bkPending.payload.buildHash ? ' · بيلد ' + escapeHTML(String(bkPending.payload.buildHash)) : '') + '</p>' +
+        '<p class="t-meta" style="margin:0 0 8px;">تاريخ النسخة: ' + escapeHTML(when) + (Number(bkPending.payload.textsCount) > 0 ? ' · تضم ' + toArNum(Number(bkPending.payload.textsCount)) + ' كتاب مستورد' : '') + '</p>' +
         rows +
         (skips ? '<p class="t-meta" style="margin:8px 0 0;color:#8a5a1e;">اتخطّى سجلات مش صالحة: ' + skips + ' (الباقي هيتستورد عادي)</p>' : '') +
         '<p class="t-meta" style="margin:10px 0 6px;font-weight:700;">هيتم الاستيراد إزاي؟</p>' +
@@ -24978,12 +25222,13 @@ function rbTextHtml(t) {
         </div>
         <div class="card" style="margin-bottom:14px;" id="bkCard">
           <h2 class="t-title mb-2">نسخة احتياطية</h2>
-          <p class="t-meta" style="margin:0 0 10px;">كل حاجة ملكك — تظليلات، ملاحظات، مصطلحات، علامات، مواضع قراءة، سجل، تقدّم المحطات، الخطوط والإعدادات — في ملف JSON واحد على جهازك. مفيش سيرفر ومفيش خدمة خارجية.</p>
+          <p class="t-meta" style="margin:0 0 10px;">كل حاجة ملكك — تظليلات، ملاحظات، مصطلحات، علامات، مواضع قراءة، سجل، تقدّم المحطات، كتبك المستوردة، والخطوط — في ملف JSON واحد على جهازك. مفيش سيرفر ومفيش خدمة خارجية.</p>
+          ${bkReminderHtml(false)}
           <div class="flex-row" style="gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-primary btn-sm" id="bkExportBtn" style="min-height:44px;" onclick="bkExportNow()">صدّر</button>
             <button type="button" class="btn btn-secondary btn-sm" id="bkImportBtn" style="min-height:44px;" onclick="jzPickBackup()">استورد</button>
           </div>
-          <p class="t-meta" id="bkStatus" style="margin:8px 0 0;"></p>
+          <p class="t-meta" id="bkStatus" style="margin:8px 0 0;">${escapeHTML(bkLastDateLabel())}</p>
         </div>
         <div class="card" style="margin-bottom:14px;">
           <h2 class="t-title mb-2">التطبيق على جهازك</h2>
