@@ -3486,6 +3486,13 @@ html .tw-qwird{ display:grid!important; grid-template-columns:repeat(4,minmax(0,
 html .tw-qwird .chip{ min-height:44px!important; width:100%!important; justify-content:center!important; padding:0 4px!important; font-size:12px!important; border-radius:10px!important; white-space:nowrap!important; }
 html .tw-qwird .chip.active{ background:var(--jz-brand)!important; border-color:var(--jz-brand)!important; color:var(--jz-on-brand)!important; font-weight:700!important; }
 html .conc-root-pill{ display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; background:var(--jz-paper); border:1px solid var(--jz-line-2); color:var(--jz-brand); margin-bottom:6px; }
+html .mk-card{ display:flex!important; align-items:flex-start!important; gap:8px!important; padding:10px 12px!important; border-radius:12px!important; border:1px solid var(--jz-line)!important; background:var(--jz-paper)!important; margin-bottom:8px!important; }
+html .mk-card-body{ flex:1 1 auto!important; min-width:0!important; }
+html .mk-hl-quote{ margin:2px 0 4px!important; font-family:var(--font-reading)!important; font-size:14.5px!important; line-height:1.75!important; color:var(--jz-ink)!important; }
+html .mk-hl-note{ margin:0 0 6px!important; font-size:12.5px!important; line-height:1.6!important; color:var(--jz-ink-2)!important; }
+html .mk-acts{ display:flex!important; gap:6px!important; flex-wrap:wrap!important; align-items:center!important; margin-top:4px!important; }
+html .mk-acts .btn{ min-height:44px!important; padding:0 12px!important; font-size:12.5px!important; }
+html .mk-dot{ width:10px; height:10px; border-radius:50%; display:inline-block; flex:0 0 auto; border:1px solid var(--jz-line-2); }
 
 /* V24 — توسيع مساحة القراءة في القارئ + توحيد الكروت وتناسق الشاشات في الـ٣ ثيمات */
 html .rb-top{ padding:4px 10px!important; border-radius:14px!important; margin:4px 10px 0!important; border:1px solid var(--jz-line)!important; }
@@ -6286,11 +6293,15 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
       persist();
     }
 
-    function toast(msg, warn = false, undoFn = null, ms = 0) {
+    function toast(msg, warn = false, undoFn = null, ms = 0, actionLabel = "") {
       const t = document.getElementById("toast");
       document.getElementById("toastMsg").textContent = msg;
       pendingUndoFn = undoFn;
-      document.getElementById("toastUndoBtn").style.display = undoFn ? "inline-flex" : "none";
+      const ub = document.getElementById("toastUndoBtn");
+      if (ub) {
+        ub.textContent = actionLabel || "تراجع";
+        ub.style.display = undoFn ? "inline-flex" : "none";
+      }
       t.classList.toggle("warn", warn);
       t.classList.add("show");
       clearTimeout(window._toastT);
@@ -11311,7 +11322,7 @@ function rbTextHtml(t) {
       persist(true);
       rbClearSelection();
       renderReadBook();
-      toast("اتظللت — " + ((HL_COLORS.filter(c => c.id === color)[0] || {}).label || "") + " · اتحفظت في الكراسة");
+      toast("اتظللت (" + ((HL_COLORS.filter(c => c.id === color)[0] || {}).label || "حفظ") + ") في الكراسة", false, function () { rbTapHighlight(h.id); }, 4500, "أضف ملاحظة");
     }
     function rbPosterHighlightNow() {
       const sheet = document.getElementById("rbHlSheet");
@@ -11349,6 +11360,7 @@ function rbTextHtml(t) {
     function rbTapHighlight(id) {
       const h = (state.rbHighlights || []).filter(x => x.id === id)[0];
       if (!h) return;
+      try { rbClosePrefs(); } catch (e) {}
       const sheet = document.getElementById("rbHlSheet");
       if (!sheet) return;
       sheet.dataset.id = id;
@@ -12229,8 +12241,19 @@ function rbTextHtml(t) {
         const marks = rbBookmarks().sort((a, b) => a.page - b.page);
         const hlsAll = (state.rbHighlights || []).filter(h => h.bookId === rbBookId);
         const hls = rbHlFilter ? hlsAll.filter(h => String(h.color || "") === rbHlFilter) : hlsAll;
+        const _curBk = getBookById(rbBookId) || {};
         html += '<div class="rb-sec"><span class="rb-sec-l">الإشارات (' + toArNum(marks.length) + ")</span><div class=\"rb-marks-list\">" +
-          (marks.length ? marks.map(m => '<div class="mk-row"><span class="mk-p">' + rbPageLabel(getBookById(m.bookId) || {}, m.page) + '</span><span class="mk-t">' + escapeHTML(m.snippet || "") + '</span><button type="button" class="btn btn-ghost btn-sm" onclick="try{rbClosePrefs();}catch (e) { console.warn("catch@10741 rbRenderPrefs", e); };rbSearchGo(' + m.page + ')">انتقل</button><button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger,#a12);" aria-label="احذف العلامة" onclick="rbDelBookmark(\'' + (m.id || "") + '\',' + (Number(m.page) || 1) + ')">احذف</button></div>').join("") : '<p class="t-meta">لا إشارات في هذا الكتاب.</p>') + "</div></div>" +
+          (marks.length ? marks.map(m => {
+            const mLbl = String(m.snippet || m.label || "").trim() || "إشارة مرجعية";
+            const mPg = rbPageLabel(getBookById(m.bookId) || _curBk, m.page);
+            return '<div class="mk-card"><div class="mk-card-body">' +
+              '<div class="t-meta" style="font-weight:700;">ص ' + mPg + '</div>' +
+              '<p class="mk-hl-note" style="margin:2px 0 6px;color:var(--jz-ink);">' + escapeHTML(mLbl.slice(0, 90)) + '</p>' +
+              '<div class="mk-acts">' +
+                '<button type="button" class="btn btn-secondary btn-sm" onclick="try{rbClosePrefs();}catch (e) { console.warn(\'catch@10741 rbRenderPrefs\', e); };rbSearchGo(' + Number(m.page) + ')">انتقل</button>' +
+                '<button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger,#a12);" aria-label="احذف العلامة" onclick="rbDelBookmark(\'' + (m.id || "") + '\',' + (Number(m.page) || 1) + ')">احذف</button>' +
+              '</div></div></div>';
+          }).join("") : '<p class="t-meta">لا إشارات في هذا الكتاب.</p>') + "</div></div>" +
           '<div class="rb-sec"><span class="rb-sec-l">التظليلات (' + toArNum(hls.length) + (rbHlFilter ? " من " + toArNum(hlsAll.length) : "") + ')</span>' +
           (hlsAll.length ? '<div class="rb-chips" style="margin:2px 0 6px;">' +
             '<button type="button" class="rb-chip' + (rbHlFilter === "" ? " on" : "") + '" aria-pressed="' + (rbHlFilter === "" ? "true" : "false") + '" onclick="rbHlSetFilter(\'\')">الكل (' + toArNum(hlsAll.length) + ')</button>' +
@@ -12245,7 +12268,23 @@ function rbTextHtml(t) {
               '<button type="button" class="rb-chip" style="color:var(--danger,#a12);" onclick="rbHlDeleteSel()">احذف المحدد</button>' +
               '</div>' : '') : '') +
           '<div class="rb-marks-list">' +
-          (hls.length ? hls.map(h => '<div class="mk-row"><label style="display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin-inline-start:-8px;"><input type="checkbox" style="width:22px;height:22px;min-height:22px;accent-color:var(--primary);" ' + (rbHlSel.indexOf(String(h.id)) >= 0 ? "checked" : "") + ' onchange="rbHlToggleSel(\'' + h.id + '\')" aria-label="اختار التظليل" /></label><span class="mk-p">' + rbPageLabel(getBookById(h.bookId) || {}, h.page) + '</span><span class="mk-t">' + escapeHTML((h.note || h.text || "").slice(0, 60) || (HL_COLORS.filter(c => c.id === h.color)[0] || {}).label || "") + '</span><button type="button" class="btn btn-ghost btn-sm" onclick="rbTapHighlight(\'' + h.id + '\')">فتح</button></div>').join("") : '<p class="t-meta">لا تظليلات بعد.</p>') + "</div></div>";
+          (hls.length ? hls.map(h => {
+            const hc = HL_COLORS.filter(c => c.id === h.color)[0] || HL_COLORS[0] || { bg: "#E6C972", label: "تظليل" };
+            const hPg = rbPageLabel(getBookById(h.bookId) || _curBk, h.page);
+            const qTxt = String(h.text || "").trim();
+            const nTxt = String(h.note || "").trim();
+            return '<div class="mk-card">' +
+              '<label style="display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin-inline-start:-8px;flex:0 0 auto;"><input type="checkbox" style="width:20px;height:20px;min-height:20px;accent-color:var(--primary);" ' + (rbHlSel.indexOf(String(h.id)) >= 0 ? "checked" : "") + ' onchange="rbHlToggleSel(\'' + h.id + '\')" aria-label="اختار التظليل" /></label>' +
+              '<div class="mk-card-body">' +
+                '<div class="t-meta" style="display:flex;align-items:center;gap:6px;font-weight:700;"><span class="mk-dot" style="background:' + escapeHTML(hc.bg) + ';"></span><span>ص ' + hPg + ' — ' + escapeHTML(hc.label) + '</span></div>' +
+                (qTxt ? '<p class="mk-hl-quote">«' + escapeHTML(qTxt.slice(0, 120)) + (qTxt.length > 120 ? '…' : '') + '»</p>' : '') +
+                (nTxt ? '<p class="mk-hl-note">ملاحظة: ' + escapeHTML(nTxt.slice(0, 110)) + (nTxt.length > 110 ? '…' : '') + '</p>' : '') +
+                '<div class="mk-acts">' +
+                  '<button type="button" class="btn btn-secondary btn-sm" onclick="try{rbClosePrefs();}catch (e) {};rbSearchGo(' + Number(h.page) + ')">انتقل</button>' +
+                  '<button type="button" class="btn btn-ghost btn-sm" onclick="rbTapHighlight(\'' + h.id + '\')">' + (nTxt ? "عدّل الملاحظة" : "أضف ملاحظة") + '</button>' +
+                '</div>' +
+              '</div></div>';
+          }).join("") : '<p class="t-meta">لا تظليلات بعد.</p>') + "</div></div>";
       }
       host.innerHTML = html;
       if (rbPrefTab === "tts") rbTtsRenderPanel();
@@ -16527,7 +16566,7 @@ function rbTextHtml(t) {
           <button type="button" class="tree-entry mb-2" onclick="navigate('tree');treeGo('path','${p.id}')">
             <div style="flex:1;min-width:0;">
               <div class="te-title">${escapeHTML(p.name)}</div>
-              <div class="te-meta">${toArNum(a.gatesDone)} من ${toArNum(a.gatesTotal)} كتب · ${toArNum(a.stDone)} من ${toArNum(a.stTotal)} محطة · ${badge}</div>
+              <div class="te-meta">${toArNum(a.gatesDone)} من ${toArNum(a.gatesTotal)} كتب — ${toArNum(a.stDone)} من ${toArNum(a.stTotal)} محطة — ${badge}</div>
               <div class="te-bar"><span style="width:${Math.max(0, Math.min(100, a.pct))}%;"></span></div>
             </div>
             <span class="te-arrow">افتح ←</span>
@@ -16546,7 +16585,7 @@ function rbTextHtml(t) {
             <span class="badge badge-primary">${fmtPct(au.pct)}</span>
           </div>
           <div class="pbar-track mb-2"><div class="pbar-fill" style="--p:${au.pct / 100};" data-p="${au.pct / 100}"></div></div>
-          <p class="t-meta">اتأسس ${toArNum(au.est)} من ${toArNum(au.pillars)} ${au.pillars === 1 ? "مسار" : "مسارات"} · ${readDays ? toArNum(readDays) + " يوم قراءة في آخر ٢١" : "ولا يوم قراءة في آخر ٢١ يوم"}</p>
+          <p class="t-meta">اتأسس ${toArNum(au.est)} من ${toArNum(au.pillars)} ${au.pillars === 1 ? "مسار" : "مسارات"} — ${readDays ? toArNum(readDays) + " يوم قراءة في آخر ٢١" : "ولا يوم قراءة في آخر ٢١ يوم"}</p>
         </div>
 
 
