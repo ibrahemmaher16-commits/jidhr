@@ -3493,6 +3493,10 @@ html .mk-hl-note{ margin:0 0 6px!important; font-size:12.5px!important; line-hei
 html .mk-acts{ display:flex!important; gap:6px!important; flex-wrap:wrap!important; align-items:center!important; margin-top:4px!important; }
 html .mk-acts .btn{ min-height:44px!important; padding:0 12px!important; font-size:12.5px!important; }
 html .mk-dot{ width:10px; height:10px; border-radius:50%; display:inline-block; flex:0 0 auto; border:1px solid var(--jz-line-2); }
+html #view-search .gs-filter-chips{ display:flex!important; flex-wrap:nowrap!important; overflow-x:auto!important; -webkit-overflow-scrolling:touch; scrollbar-width:none; gap:6px!important; margin:0 0 12px!important; padding-bottom:2px; }
+html #view-search .gs-filter-chips::-webkit-scrollbar{ display:none; }
+html #view-search .gs-filter-chips .chip{ flex:0 0 auto!important; min-height:44px!important; height:auto!important; padding:0 12px!important; font-size:12.5px!important; border-radius:999px!important; white-space:nowrap!important; }
+html #view-search .gs-filter-chips .chip.active{ background:var(--jz-brand)!important; border-color:var(--jz-brand)!important; color:var(--jz-on-brand)!important; font-weight:700!important; }
 
 /* V24 — توسيع مساحة القراءة في القارئ + توحيد الكروت وتناسق الشاشات في الـ٣ ثيمات */
 html .rb-top{ padding:4px 10px!important; border-radius:14px!important; margin:4px 10px 0!important; border:1px solid var(--jz-line)!important; }
@@ -9198,7 +9202,8 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
     function openReader(bookId) {
       const b = getBookById(bookId);
       if (!b) { rbShowMissing(bookId); return; }
-      /* V24 — مدى كتاب تاني مايتسرّبش: بنشيل المدى ونافذة التمرير لو الكتاب اتغير */
+      /* V24 — مدى كتاب تاني أو نافذة تمريره مايتسرّبوش لكتاب جديد (كان بيفتح الكتاب الأصغر فاضي) */
+      if (rbBookId && rbBookId !== bookId) { rbWinLo = 0; rbWinHi = 0; }
       if (rbRange && rbRange.bookId && rbRange.bookId !== bookId) { rbRange = null; rbWinLo = 0; rbWinHi = 0; }
       rbMissingId = "";
       /* V23.12 — القفل كان في openReaderAt وحدها، فنتائج البحث الداخلي ورابط
@@ -9254,7 +9259,7 @@ html .bnav{ background:var(--jz-paper)!important; border-top:1px solid var(--jz-
       rbFirstPaint = 1; rbTopsSeen = ""; rbSettleCount = 0;
       try { rbSessReset(); } catch (e) { console.warn("catch@7825 openReader", e); }
       navigate("readbook");
-      try { const _bd = document.getElementById("rbBody"); if (_bd) _bd.classList.add("rb-measure"); } catch (e) { console.warn("catch@7827 openReader", e); }
+      try { const _bd = document.getElementById("rbBody"); if (_bd && !rbCont) _bd.classList.add("rb-measure"); } catch (e) { console.warn("catch@7827 openReader", e); }
       rbEnterImmersive();
       /* b76 — وضع الصفحات: الشرايط ترجع زي ما كانت وقت الحفظ. rbEnterImmersive
          بتنادي rbShowBars دايمًا، فالاستعادة لازم تيجي بعدها ولوحة الموقّت تتقفل،
@@ -23142,15 +23147,34 @@ function rbTextHtml(t) {
        16. SECTION 7: GLOBAL SEARCH (#view-search)
        ========================================================================= */
     /* V23d/S-02 — عدّاد النتائج + «عرض المزيد» بدل القطع الصامت عند ٢٠ */
-    let gsMoreN = 0, gsMoreH = 0, gsMoreS = 0;
+    let gsMoreN = 0, gsMoreH = 0, gsMoreS = 0, gsTabFilter = "all";
+    function setGsTabFilter(tab) {
+      gsTabFilter = ["all", "books", "notes", "terms"].includes(tab) ? tab : "all";
+      const resEl = document.getElementById("gsResults");
+      if (resEl) resEl.innerHTML = globalResultsHtml();
+      gsSyncBooksCardVis();
+    }
+    function gsSyncBooksCardVis() {
+      const card = document.getElementById("gsBooksCard");
+      if (!card) return;
+      const q = normAr(globalSearchQuery, false);
+      const show = q.length < 2 || gsTabFilter === "all" || gsTabFilter === "books";
+      card.style.display = show ? "" : "none";
+    }
     function gsMoreRow(shown, total, fn) {
       if (total <= shown) return "";
       return '<button type="button" class="btn btn-secondary btn-sm" style="width:100%;margin-top:8px;" onclick="' + fn + '">عرض المزيد (+٢٠) · ' + toArNum(shown) + " من " + toArNum(total) + "</button>";
     }
     function globalResultsHtml() {
       const q = normAr(globalSearchQuery, false);
+      const chipsHost = document.getElementById("gsFilterChips");
       /* V24 — شاشة فاضية قبل الكتابة: تعليمة واحدة جوّه قسم الكتب، وباقي الشاشة بلا كروت */
       let resultsHtml = "";
+      if (q.length < 2) {
+        if (chipsHost) { chipsHost.innerHTML = ""; chipsHost.style.display = "none"; }
+        gsSyncBooksCardVis();
+        return "";
+      }
       if (q.length >= 2) {
         const bHits = getAllBooks().filter(b => srchMatch(`${b.title} ${b.author}`, globalSearchQuery));
         const tHits = [...CORE_TERMS, ...state.capturedTerms].filter(t => srchMatch(`${t.ar} ${t.meaning || t.trapShort || ""}`, globalSearchQuery));
@@ -23164,16 +23188,43 @@ function rbTextHtml(t) {
         const stHits = stAll.slice(0, 20 + gsMoreS);
         const eHits = ESSAYS.filter(e => srchMatch(e.title, globalSearchQuery));
 
-        if (!bHits.length && !tHits.length && !nHits.length && !hlHits.length && !stHits.length && !eHits.length) {
-          resultsHtml = `<div class="card text-center jz-empty" id="gsEmptyCard">${jzEmptyArt()}<p class="t-title mb-2">${(widxProg && widxProg.total && widxProg.done < widxProg.total) ? ("جارٍ الفهرسة — " + toArNum(widxProg.done) + " من " + toArNum(widxProg.total)) : "لا توجد نتائج مطابقة"}</p><button type="button" class="btn btn-secondary btn-sm" onclick="gsClearQuery()">مسح البحث</button></div>`;
+        const notesTotal = nAll.length + hlAll.length + stAll.length;
+        const booksMetaCount = bHits.length + eHits.length;
+        if (chipsHost) {
+          chipsHost.style.display = "";
+          const tabs = [
+            ["all", "الكل"],
+            ["books", "الكتب" + (booksMetaCount ? " (" + toArNum(booksMetaCount) + ")" : "")],
+            ["notes", "الفوائد (" + toArNum(notesTotal) + ")"],
+            ["terms", "المصطلحات (" + toArNum(tHits.length) + ")"]
+          ];
+          chipsHost.innerHTML = tabs.map(t =>
+            `<button type="button" class="chip${gsTabFilter === t[0] ? " active" : ""}" aria-pressed="${gsTabFilter === t[0] ? "true" : "false"}" onclick="setGsTabFilter('${t[0]}')">${t[1]}</button>`
+          ).join("");
+        }
+        gsSyncBooksCardVis();
+
+        const showBooks = gsTabFilter === "all" || gsTabFilter === "books";
+        const showTerms = gsTabFilter === "all" || gsTabFilter === "terms";
+        const showNotes = gsTabFilter === "all" || gsTabFilter === "notes";
+
+        const anyShown = (showBooks && (bHits.length || eHits.length)) || (showTerms && tHits.length) || (showNotes && (nHits.length || hlHits.length || stHits.length));
+        if (!anyShown) {
+          if (gsTabFilter === "books") {
+            resultsHtml = "";
+          } else if (gsTabFilter !== "all") {
+            resultsHtml = `<div class="card text-center jz-empty"><p class="t-title mb-2">لا نتائج في هذا القسم</p><button type="button" class="btn btn-secondary btn-sm" style="min-height:44px;" onclick="setGsTabFilter('all')">عرض كل الأقسام</button></div>`;
+          } else {
+            resultsHtml = `<div class="card text-center jz-empty" id="gsEmptyCard">${jzEmptyArt()}<p class="t-title mb-2">${(widxProg && widxProg.total && widxProg.done < widxProg.total) ? ("جارٍ الفهرسة — " + toArNum(widxProg.done) + " من " + toArNum(widxProg.total)) : "لا توجد نتائج مطابقة"}</p><button type="button" class="btn btn-secondary btn-sm" onclick="gsClearQuery()">مسح البحث</button></div>`;
+          }
         } else {
           resultsHtml = `
-            ${bHits.length ? `<div class="card"><h3 class="t-title mb-2">الكتب (${toArNum(bHits.length)})</h3>${bHits.map(b => `<button type="button" class="essay-row" onclick="openReaderAt('${b.id}')"><span><strong>${escapeHTML(b.title)}</strong> — ${escapeHTML(b.author)}</span><span class="badge badge-primary">${canReadInline(b) ? "اقرأ" : "افتح"}</span></button>`).join("")}</div>` : ""}
-            ${tHits.length ? `<div class="card"><h3 class="t-title mb-2">المصطلحات (${toArNum(tHits.length)})</h3>${tHits.map(t => `<button type="button" class="essay-row" onclick="jumpToFullTerm('${t.id}')"><span><strong>${gsMark(t.ar, globalSearchQuery)}</strong><br><span class="t-meta">${termPageMeta(t) || "&nbsp;"}</span></span><span class="badge badge-accent">المُشرّح</span></button>`).join("")}</div>` : ""}
-            ${eHits.length ? `<div class="card"><h3 class="t-title mb-2">المداخل التأسيسية (${toArNum(eHits.length)})</h3>${eHits.map(e => `<button type="button" class="essay-row" onclick="openEssay('${e.id}', ${state.resume && state.resume.essayId === e.id ? "true" : "false"})"><span>${gsMark(e.title, globalSearchQuery)}</span><span class="badge badge-primary">اقرأ</span></button>`).join("")}</div>` : ""}
-            ${nHits.length ? `<div class="card"><h3 class="t-title mb-2">الفوائد والتظليلات (${toArNum(nHits.length)}${nAll.length > nHits.length ? " من " + toArNum(nAll.length) : ""})</h3>${nHits.map(n => `<button type="button" class="essay-row" onclick="openNoteSource('${n.id}')"><span><strong>${gsMark(n.source || "الكراسة", globalSearchQuery)}</strong><br><span class="t-meta">${gsMark(String(n.core || "").slice(0, 120), globalSearchQuery)}${String(n.core || "").length > 120 ? "..." : ""}</span></span><span class="badge badge-primary">افتح</span></button>`).join("")}${gsMoreRow(nHits.length, nAll.length, "gsMoreN+=20;renderGlobalSearch();")}</div>` : ""}
-            ${hlHits.length ? `<div class="card"><h3 class="t-title mb-2">تظليلاتك (${toArNum(hlHits.length)}${hlAll.length > hlHits.length ? " من " + toArNum(hlAll.length) : ""})</h3>${hlHits.map(h => `<button type="button" class="essay-row" onclick="openAtPage('${h.bookId}', ${Number(h.page) || 1})"><span><strong>${gsMark(getBookById(h.bookId) ? getBookById(h.bookId).title : "الكراسة", globalSearchQuery)}</strong><br><span class="t-meta">${gsMark(String(h.note || h.text || "").slice(0, 120), globalSearchQuery)}</span></span><span class="badge badge-accent">تظليل</span></button>`).join("")}${gsMoreRow(hlHits.length, hlAll.length, "gsMoreH+=20;renderGlobalSearch();")}</div>` : ""}
-            ${stHits.length ? `<div class="card"><h3 class="t-title mb-2">خلاصات المحطات (${toArNum(stHits.length)}${stAll.length > stHits.length ? " من " + toArNum(stAll.length) : ""})</h3>${stHits.map(x => `<button type="button" class="essay-row" onclick="openAtPage('${x.bookId}', ${Number(x.fromPage) || 1})"><span><strong>${gsMark(getBookById(x.bookId) ? getBookById(x.bookId).title : "كتاب", globalSearchQuery)}${x.stationNum ? " · محطة " + toArNum(x.stationNum) : ""}</strong><br><span class="t-meta">${gsMark(String(x.summary || x.text || "").slice(0, 120), globalSearchQuery)}</span></span><span class="badge badge-accent">خلاصة</span></button>`).join("")}${gsMoreRow(stHits.length, stAll.length, "gsMoreS+=20;renderGlobalSearch();")}</div>` : ""}
+            ${(showBooks && bHits.length) ? `<div class="card"><h3 class="t-title mb-2">الكتب (${toArNum(bHits.length)})</h3>${bHits.map(b => `<button type="button" class="essay-row" onclick="openReaderAt('${b.id}')"><span><strong>${escapeHTML(b.title)}</strong> — ${escapeHTML(b.author)}</span><span class="badge badge-primary">${canReadInline(b) ? "اقرأ" : "افتح"}</span></button>`).join("")}</div>` : ""}
+            ${(showTerms && tHits.length) ? `<div class="card"><h3 class="t-title mb-2">المصطلحات (${toArNum(tHits.length)})</h3>${tHits.map(t => `<button type="button" class="essay-row" onclick="jumpToFullTerm('${t.id}')"><span><strong>${gsMark(t.ar, globalSearchQuery)}</strong><br><span class="t-meta">${termPageMeta(t) || "&nbsp;"}</span></span><span class="badge badge-accent">المُشرّح</span></button>`).join("")}</div>` : ""}
+            ${(showBooks && eHits.length) ? `<div class="card"><h3 class="t-title mb-2">المداخل التأسيسية (${toArNum(eHits.length)})</h3>${eHits.map(e => `<button type="button" class="essay-row" onclick="openEssay('${e.id}', ${state.resume && state.resume.essayId === e.id ? "true" : "false"})"><span>${gsMark(e.title, globalSearchQuery)}</span><span class="badge badge-primary">اقرأ</span></button>`).join("")}</div>` : ""}
+            ${(showNotes && nHits.length) ? `<div class="card"><h3 class="t-title mb-2">الفوائد والتظليلات (${toArNum(nHits.length)}${nAll.length > nHits.length ? " من " + toArNum(nAll.length) : ""})</h3>${nHits.map(n => `<button type="button" class="essay-row" onclick="openNoteSource('${n.id}')"><span><strong>${gsMark(n.source || "الكراسة", globalSearchQuery)}</strong><br><span class="t-meta">${gsMark(String(n.core || "").slice(0, 120), globalSearchQuery)}${String(n.core || "").length > 120 ? "..." : ""}</span></span><span class="badge badge-primary">افتح</span></button>`).join("")}${gsMoreRow(nHits.length, nAll.length, "gsMoreN+=20;renderGlobalSearch();")}</div>` : ""}
+            ${(showNotes && hlHits.length) ? `<div class="card"><h3 class="t-title mb-2">تظليلاتك (${toArNum(hlHits.length)}${hlAll.length > hlHits.length ? " من " + toArNum(hlAll.length) : ""})</h3>${hlHits.map(h => `<button type="button" class="essay-row" onclick="openAtPage('${h.bookId}', ${Number(h.page) || 1})"><span><strong>${gsMark(getBookById(h.bookId) ? getBookById(h.bookId).title : "الكراسة", globalSearchQuery)}</strong><br><span class="t-meta">${gsMark(String(h.note || h.text || "").slice(0, 120), globalSearchQuery)}</span></span><span class="badge badge-accent">تظليل</span></button>`).join("")}${gsMoreRow(hlHits.length, hlAll.length, "gsMoreH+=20;renderGlobalSearch();")}</div>` : ""}
+            ${(showNotes && stHits.length) ? `<div class="card"><h3 class="t-title mb-2">خلاصات المحطات (${toArNum(stHits.length)}${stAll.length > stHits.length ? " من " + toArNum(stAll.length) : ""})</h3>${stHits.map(x => `<button type="button" class="essay-row" onclick="openAtPage('${x.bookId}', ${Number(x.fromPage) || 1})"><span><strong>${gsMark(getBookById(x.bookId) ? getBookById(x.bookId).title : "كتاب", globalSearchQuery)}${x.stationNum ? " · محطة " + toArNum(x.stationNum) : ""}</strong><br><span class="t-meta">${gsMark(String(x.summary || x.text || "").slice(0, 120), globalSearchQuery)}</span></span><span class="badge badge-accent">خلاصة</span></button>`).join("")}${gsMoreRow(stHits.length, stAll.length, "gsMoreS+=20;renderGlobalSearch();")}</div>` : ""}
           `;
         }
       }
@@ -23193,6 +23244,7 @@ function rbTextHtml(t) {
           </div>
           <input id="globalSearchIn" type="search" class="input mb-3" placeholder="ابحث في الكتب، المصطلحات، الفوائد، والمداخل..." autocomplete="off" autocorrect="off" spellcheck="false" />
           <div class="chips-wrap mb-3" id="gsHistory"></div>
+          <div class="chips-wrap gs-filter-chips" id="gsFilterChips" style="display:none;"></div>
           <div class="card mb-4" id="gsBooksCard">
             <div class="flex-between mb-2" style="gap:8px;">
               <strong class="t-title" style="font-size:14px;">داخل متون الكتب</strong>
@@ -23286,6 +23338,7 @@ function rbTextHtml(t) {
        فالمستخدم ماكانش يقدر يفضّي خانة البحث أصلاً. المسح بقى يمسح الاتنين. */
     function gsClearQuery() {
       globalSearchQuery = "";
+      gsTabFilter = "all";
       try { state.gsQuery = ""; persist(); } catch (eC) { console.warn("catch@20507 gsClearQuery", eC); }
       try { const inp = document.getElementById("globalSearchIn"); if (inp) inp.value = ""; } catch (eI) { console.warn("catch@20508 gsClearQuery", eI); }
       try { gsMoreN = 0; gsMoreH = 0; gsMoreS = 0; } catch (eM) { console.warn("catch@20510 gsClearQuery more", eM); }
