@@ -1,0 +1,263 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Cloud-synced reader profile, active curriculum path, daily plan, reading speed, and appearance preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 200 },
+        "planTier": { "type": "string", "enum": ["free", "pro"] },
+        "activePathId": { "type": "string", "maxLength": 48 },
+        "dailyMinutes": { "type": "number" },
+        "dailyPages": { "type": "number" },
+        "theme": { "type": "string", "enum": ["day", "sepia", "night", "oled"] },
+        "readingWpm": { "type": "number" },
+        "readingWpmSamples": { "type": "number" },
+        "readerFont": { "type": "string", "enum": ["amiri", "naskh", "cairo"] },
+        "readerSize": { "type": "number" },
+        "readerLineHeight": { "type": "number" },
+        "readerFnScale": { "type": "number" },
+        "readerMode": { "type": "string", "enum": ["pages", "scroll"] },
+        "streakDays": { "type": "number" },
+        "lastReadDate": { "type": "string", "maxLength": 20 },
+        "lastBookId": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "number" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["ownerId", "planTier", "createdAt", "updatedAt"]
+    },
+    "ReadingProgress": {
+      "title": "Reading Progress",
+      "description": "Exact per-book reading position, stations completed, and time invested.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "bookId": { "type": "string", "maxLength": 64 },
+        "currentPage": { "type": "number" },
+        "totalPages": { "type": "number" },
+        "status": { "type": "string", "enum": ["reading", "completed"] },
+        "minutesSpent": { "type": "number" },
+        "pagesReadToday": { "type": "number" },
+        "lastReadDay": { "type": "string", "maxLength": 20 },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["ownerId", "bookId", "currentPage", "totalPages", "status", "updatedAt"]
+    },
+    "Highlight": {
+      "title": "Highlight & Benefit",
+      "description": "Saved quote, benefit, principle, or question anchored to an exact book page.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "bookId": { "type": "string", "maxLength": 64 },
+        "bookTitle": { "type": "string", "maxLength": 200 },
+        "page": { "type": "number" },
+        "printedPage": { "type": "string", "maxLength": 32 },
+        "quote": { "type": "string", "maxLength": 2500 },
+        "note": { "type": "string", "maxLength": 3000 },
+        "kind": { "type": "string", "enum": ["benefit", "principle", "question", "quote"] },
+        "color": { "type": "string", "enum": ["gold", "emerald", "sky", "rose"] },
+        "conceptTag": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["ownerId", "bookId", "bookTitle", "page", "quote", "kind", "color", "createdAt", "updatedAt"]
+    },
+    "TermCard": {
+      "title": "Term & Spaced Repetition Card",
+      "description": "Captured Arabic concept or root with FSRS-inspired spaced repetition schedule.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "term": { "type": "string", "maxLength": 120 },
+        "root": { "type": "string", "maxLength": 48 },
+        "definition": { "type": "string", "maxLength": 2000 },
+        "excerpt": { "type": "string", "maxLength": 1200 },
+        "bookId": { "type": "string", "maxLength": 64 },
+        "bookTitle": { "type": "string", "maxLength": 200 },
+        "page": { "type": "number" },
+        "srsState": { "type": "string", "enum": ["new", "learning", "mastered"] },
+        "srsDueAt": { "type": "number" },
+        "srsIntervalDays": { "type": "number" },
+        "srsEase": { "type": "number" },
+        "srsReps": { "type": "number" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["ownerId", "term", "definition", "srsState", "srsDueAt", "srsIntervalDays", "srsEase", "srsReps", "createdAt", "updatedAt"]
+    },
+    "StationReflection": {
+      "title": "Station Comprehension Reflection",
+      "description": "Active-recall synthesis written upon completing a structured reading station.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "bookId": { "type": "string", "maxLength": 64 },
+        "bookTitle": { "type": "string", "maxLength": 200 },
+        "stationNum": { "type": "number" },
+        "fromPage": { "type": "number" },
+        "toPage": { "type": "number" },
+        "reflectionType": { "type": "string", "enum": ["core_idea", "question", "connection", "application"] },
+        "summary": { "type": "string", "maxLength": 3500 },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["ownerId", "bookId", "bookTitle", "stationNum", "fromPage", "toPage", "reflectionType", "summary", "createdAt", "updatedAt"]
+    },
+    "CustomPlan": {
+      "title": "Custom Reading Plan",
+      "description": "User-created structured reading track combining selected books and daily pace.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 160 },
+        "goal": { "type": "string", "maxLength": 500 },
+        "bookIds": { "type": "array", "items": { "type": "string" } },
+        "dailyMinutes": { "type": "number" },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["ownerId", "title", "bookIds", "dailyMinutes", "isPublic", "createdAt", "updatedAt"]
+    },
+    "CatalogBook": {
+      "title": "Dynamic Catalog Book",
+      "description": "Server-managed dynamically published book metadata allowing infinite lightweight catalog growth.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "slug": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 200 },
+        "author": { "type": "string", "maxLength": 160 },
+        "pathId": { "type": "string", "maxLength": 48 },
+        "level": { "type": "string", "maxLength": 40 },
+        "summary": { "type": "string", "maxLength": 1000 },
+        "whyOrder": { "type": "string", "maxLength": 1000 },
+        "pageCount": { "type": "number" },
+        "chapterCount": { "type": "number" },
+        "stationInterval": { "type": "number" },
+        "totalChars": { "type": "number" },
+        "estMinutes": { "type": "number" },
+        "chunkSize": { "type": "number" },
+        "chunkCount": { "type": "number" },
+        "chapters": { "type": "array" },
+        "publishedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["id", "title", "author", "pathId", "pageCount", "chunkSize", "chunkCount", "createdAt"]
+    },
+    "CatalogChunk": {
+      "title": "Dynamic Book Text Chunk",
+      "description": "Server-managed 15-page text chunk streamed on demand for dynamically published books.",
+      "type": "object",
+      "properties": {
+        "bookId": { "type": "string", "maxLength": 64 },
+        "chunkIndex": { "type": "number" },
+        "fromPage": { "type": "number" },
+        "toPage": { "type": "number" },
+        "pages": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["bookId", "chunkIndex", "fromPage", "toPage", "pages"]
+    },
+    "ReadingCircle": {
+      "title": "Live Online Reading Circle",
+      "description": "Collaborative weekly study circle (مجلس مدارسة) bound to a book and station with invite code.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "ownerName": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 160 },
+        "bookId": { "type": "string", "maxLength": 64 },
+        "bookTitle": { "type": "string", "maxLength": 200 },
+        "stationNum": { "type": "number" },
+        "inviteCode": { "type": "string", "maxLength": 24 },
+        "memberIds": { "type": "array", "items": { "type": "string" } },
+        "isOpen": { "type": "boolean" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["ownerId", "ownerName", "title", "bookId", "bookTitle", "stationNum", "inviteCode", "memberIds", "isOpen", "createdAt", "updatedAt"]
+    },
+    "CircleNote": {
+      "title": "Circle Discussion Note",
+      "description": "Member contribution (benefit, question, or takeaway) shared inside a reading circle.",
+      "type": "object",
+      "properties": {
+        "circleId": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "kind": { "type": "string", "enum": ["benefit", "question", "agreement"] },
+        "body": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["circleId", "ownerId", "authorName", "kind", "body", "createdAt"]
+    },
+    "QuizResult": {
+      "title": "Station & Book Mastery Quiz Result",
+      "description": "Per-user comprehension quiz and book mastery exam score unlocking completion certificates.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "bookId": { "type": "string", "maxLength": 64 },
+        "bookTitle": { "type": "string", "maxLength": 200 },
+        "scope": { "type": "string", "enum": ["station", "book"] },
+        "stationNum": { "type": "integer" },
+        "score": { "type": "integer" },
+        "total": { "type": "integer" },
+        "passed": { "type": "boolean" },
+        "attempts": { "type": "integer" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["ownerId", "bookId", "bookTitle", "scope", "stationNum", "score", "total", "passed", "attempts", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/userProfiles/{userId}": {
+      "schema": "UserProfile",
+      "description": "Per-user cloud profile and reading settings (document ID equals Firebase Auth UID)."
+    },
+    "/readingProgress/{progressId}": {
+      "schema": "ReadingProgress",
+      "description": "Per-user exact reading position per book."
+    },
+    "/highlights/{highlightId}": {
+      "schema": "Highlight",
+      "description": "Per-user book highlights, benefits, principles, and questions."
+    },
+    "/terms/{termId}": {
+      "schema": "TermCard",
+      "description": "Per-user Arabic terms, roots, and spaced-repetition state."
+    },
+    "/stations/{stationId}": {
+      "schema": "StationReflection",
+      "description": "Per-user structured station comprehension reflections."
+    },
+    "/customPlans/{planId}": {
+      "schema": "CustomPlan",
+      "description": "User-built custom reading plans (private or optionally public)."
+    },
+    "/quizResults/{resultId}": {
+      "schema": "QuizResult",
+      "description": "Per-user station comprehension quizzes and book mastery exam results (document ID pattern: {uid}_{bookId}_{book|sN})."
+    },
+    "/readingCircles/{circleId}": {
+      "schema": "ReadingCircle",
+      "description": "Live online study circles where members collaborate on weekly book stations."
+    },
+    "/readingCircles/{circleId}/notes/{noteId}": {
+      "schema": "CircleNote",
+      "description": "Shared discussion contributions scoped to circle members."
+    },
+    "/catalogBooks/{bookId}": {
+      "schema": "CatalogBook",
+      "description": "Server-owned dynamically published books metadata (accessed exclusively via server Admin SDK)."
+    },
+    "/catalogChunks/{chunkId}": {
+      "schema": "CatalogChunk",
+      "description": "Server-owned 15-page book chunks for dynamically published books (accessed exclusively via server Admin SDK)."
+    }
+  }
+}

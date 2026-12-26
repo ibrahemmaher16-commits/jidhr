@@ -1,0 +1,60 @@
+{
+  "id": "B-32",
+  "slug": "wahat-al-shir-wal-hikma",
+  "title": "واحة الشعر والحكمة: مختارات من عيون القصيد العربي",
+  "author": "الشافعي · المتنبي · أحمد شوقي · حافظ إبراهيم",
+  "cover": "/covers/b32-poetry.webp",
+  "pathId": "P6",
+  "level": "تمهيدي",
+  "pageCount": 7,
+  "chunkSize": 15,
+  "chunkCount": 1,
+  "stationInterval": 4,
+  "totalChars": 3449,
+  "estMinutes": 5,
+  "chapters": [
+    {
+      "title": "١. حِكم الإمام الشافعي في العلم والسكينة",
+      "from": 1,
+      "to": 2
+    },
+    {
+      "title": "٢. في السفر والهمّة وتهذيب النفس",
+      "from": 3,
+      "to": 4
+    },
+    {
+      "title": "٣. من عيون أحمد شوقي وحافظ إبراهيم",
+      "from": 5,
+      "to": 6
+    },
+    {
+      "title": "٤. من روائع الحكمة عند المتنبي",
+      "from": 7,
+      "to": 7
+    }
+  ],
+  "pageLabels": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7"
+  ],
+  "printedRange": [
+    1,
+    7
+  ],
+  "charCounts": [
+    631,
+    478,
+    459,
+    420,
+    452,
+    476,
+    533
+  ],
+  "isPoetry": true
+}

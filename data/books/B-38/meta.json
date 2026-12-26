@@ -1,0 +1,61 @@
+{
+  "id": "B-38",
+  "slug": "mukhtarat-muqaddimat-ibn-khaldun",
+  "title": "مختارات ممهدة من مقدمة ابن خلدون",
+  "author": "عبد الرحمن بن خلدون (مختارات محقّقة)",
+  "cover": "/covers/b38-muqaddima.webp",
+  "pathId": "P3",
+  "level": "متوسط",
+  "pageCount": 8,
+  "chunkSize": 15,
+  "chunkCount": 1,
+  "stationInterval": 4,
+  "totalChars": 4420,
+  "estMinutes": 6,
+  "chapters": [
+    {
+      "title": "١. فنّ التاريخ وتمحيص الأخبار من الوهم",
+      "from": 1,
+      "to": 2
+    },
+    {
+      "title": "٢. علم العمران البشري والعصبية",
+      "from": 3,
+      "to": 4
+    },
+    {
+      "title": "٣. أطوار الدول والظلم المؤذن بخراب العمران",
+      "from": 5,
+      "to": 6
+    },
+    {
+      "title": "٤. التربية والتعليم وبناء الملكات العلمية",
+      "from": 7,
+      "to": 8
+    }
+  ],
+  "pageLabels": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8"
+  ],
+  "printedRange": [
+    1,
+    8
+  ],
+  "charCounts": [
+    644,
+    566,
+    508,
+    442,
+    533,
+    515,
+    569,
+    643
+  ]
+}

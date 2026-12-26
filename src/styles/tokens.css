@@ -1,0 +1,152 @@
+/* جِذر ٢.٠ — نظام التصميم: «مكتبة أندلسية معاصرة» (بلا !important) */
+
+@font-face {
+  font-family: 'Amiri';
+  src: url('/fonts/Amiri-400-ar.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Amiri';
+  src: url('/fonts/Amiri-700-ar.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cairo';
+  src: url('/fonts/Cairo-400-ar.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cairo';
+  src: url('/fonts/Cairo-700-ar.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Noto Naskh Arabic';
+  src: url('/fonts/NotoNaskh-400-ar.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font-ui: 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-book: 'Amiri', 'Noto Naskh Arabic', serif;
+  --font-naskh: 'Noto Naskh Arabic', 'Amiri', serif;
+
+  /* Default: رقّ نقي (Day) */
+  --bg: #FBF9F4;
+  --surface: #FFFFFF;
+  --surface-2: #F4EFE4;
+  --surface-hover: #EFE7D8;
+  --ink: #1C1B18;
+  --ink-2: #4B473F;
+  --muted: #767066;
+  --border: #E5DEC9;
+  --border-strong: #D3C8AE;
+  --brand: #0E4D3B;
+  --brand-hover: #0A3A2C;
+  --brand-soft: rgba(14, 77, 59, 0.1);
+  --on-brand: #FFFFFF;
+  --accent: #9A6324;
+  --accent-soft: rgba(154, 99, 36, 0.12);
+  --danger: #B42318;
+  --danger-soft: rgba(180, 35, 24, 0.1);
+  --success: #0F6B43;
+  --success-soft: rgba(15, 107, 67, 0.12);
+
+  /* Highlight palette */
+  --hl-gold: rgba(232, 185, 68, 0.34);
+  --hl-emerald: rgba(34, 160, 107, 0.24);
+  --hl-sky: rgba(56, 152, 236, 0.22);
+  --hl-rose: rgba(217, 79, 112, 0.22);
+
+  --shadow-sm: 0 2px 8px rgba(28, 27, 24, 0.05);
+  --shadow-md: 0 8px 24px rgba(28, 27, 24, 0.08);
+  --shadow-lg: 0 18px 46px rgba(28, 27, 24, 0.14);
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --sidebar-w: 256px;
+
+  /* Reader typography variables */
+  --reading-font: var(--font-book);
+  --reading-size: 21px;
+  --reading-lh: 2.05;
+  --reading-fn-scale: 0.84;
+}
+
+html[data-theme='sepia'] {
+  --bg: #F3EAD7;
+  --surface: #FAF4E6;
+  --surface-2: #EAE0CA;
+  --surface-hover: #E2D5B9;
+  --ink: #2B2218;
+  --ink-2: #574837;
+  --muted: #7C6B57;
+  --border: #D9CCB1;
+  --border-strong: #C5B392;
+  --brand: #0E4D3B;
+  --brand-hover: #0A3A2C;
+  --brand-soft: rgba(14, 77, 59, 0.12);
+  --accent: #8B531B;
+  --shadow-sm: 0 2px 8px rgba(43, 34, 24, 0.06);
+  --shadow-md: 0 8px 24px rgba(43, 34, 24, 0.1);
+}
+
+html[data-theme='night'] {
+  --bg: #111917;
+  --surface: #172320;
+  --surface-2: #1E2D29;
+  --surface-hover: #253833;
+  --ink: #EFF2ED;
+  --ink-2: #C3CFC8;
+  --muted: #8FA198;
+  --border: #273934;
+  --border-strong: #354E47;
+  --brand: #1E8762;
+  --brand-hover: #259E74;
+  --brand-soft: rgba(46, 178, 134, 0.16);
+  --on-brand: #FFFFFF;
+  --accent: #E2A95F;
+  --accent-soft: rgba(226, 169, 95, 0.15);
+  --danger: #F97066;
+  --danger-soft: rgba(249, 112, 102, 0.15);
+  --success: #4ADE80;
+  --success-soft: rgba(74, 222, 128, 0.14);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 20px 52px rgba(0, 0, 0, 0.52);
+}
+
+html[data-theme='oled'] {
+  --bg: #000000;
+  --surface: #0C0D0C;
+  --surface-2: #151716;
+  --surface-hover: #1E2220;
+  --ink: #F4F2EC;
+  --ink-2: #C6C3BA;
+  --muted: #8F8B81;
+  --border: #222523;
+  --border-strong: #333835;
+  --brand: #1E8762;
+  --brand-hover: #259E74;
+  --brand-soft: rgba(46, 178, 134, 0.18);
+  --on-brand: #FFFFFF;
+  --accent: #E2A95F;
+  --accent-soft: rgba(226, 169, 95, 0.16);
+  --danger: #F97066;
+  --danger-soft: rgba(249, 112, 102, 0.16);
+  --success: #4ADE80;
+  --success-soft: rgba(74, 222, 128, 0.15);
+  --shadow-sm: none;
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 20px 52px rgba(0, 0, 0, 0.8);
+}

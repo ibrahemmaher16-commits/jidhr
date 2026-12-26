@@ -1,0 +1,59 @@
+{
+  "id": "B-36",
+  "slug": "al-adab-al-saghir-wal-kabir",
+  "title": "الأدب الصغير والأدب الكبير",
+  "author": "عبد الله بن المقفع (مختارات محقّقة)",
+  "cover": "/covers/b36-adab.webp?v=2",
+  "pathId": "P2",
+  "level": "تأسيسي",
+  "pageCount": 7,
+  "chunkSize": 15,
+  "chunkCount": 1,
+  "stationInterval": 4,
+  "totalChars": 3726,
+  "estMinutes": 6,
+  "chapters": [
+    {
+      "title": "١. قيمة العقل والأدب في بناء الإنسان",
+      "from": 1,
+      "to": 2
+    },
+    {
+      "title": "٢. فنّ الاستماع وضبط اللسان",
+      "from": 3,
+      "to": 4
+    },
+    {
+      "title": "٣. اختيار الأصدقاء وحفظ الودّ",
+      "from": 5,
+      "to": 6
+    },
+    {
+      "title": "٤. السياسة الرشيدة وإنصاف الناس",
+      "from": 7,
+      "to": 7
+    }
+  ],
+  "pageLabels": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7"
+  ],
+  "printedRange": [
+    1,
+    7
+  ],
+  "charCounts": [
+    669,
+    536,
+    515,
+    484,
+    529,
+    452,
+    541
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "id": "B-31",
+  "slug": "ayyuha-al-walad",
+  "title": "أيها الولد: رسائل في سكينة القلب والعمل",
+  "author": "الإمام أبو حامد الغزالي (مختارات ممهدة)",
+  "cover": "/covers/b31-ayyuha.webp?v=2",
+  "pathId": "P5",
+  "level": "تمهيدي",
+  "pageCount": 6,
+  "chunkSize": 15,
+  "chunkCount": 1,
+  "stationInterval": 3,
+  "totalChars": 2609,
+  "estMinutes": 5,
+  "chapters": [
+    {
+      "title": "١. سؤال التلميذ: ما الذي يبقى معي؟",
+      "from": 1,
+      "to": 2
+    },
+    {
+      "title": "٢. العلم بلا عمل وخطر التشتّت",
+      "from": 3,
+      "to": 4
+    },
+    {
+      "title": "٣. أربع وصايا لطمأنينة اليوم",
+      "from": 5,
+      "to": 6
+    }
+  ],
+  "pageLabels": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+  ],
+  "printedRange": [
+    1,
+    6
+  ],
+  "charCounts": [
+    586,
+    439,
+    458,
+    416,
+    398,
+    312
+  ]
+}

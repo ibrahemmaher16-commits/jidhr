@@ -1,0 +1,707 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: userProfiles
+// Document ID: {userId} (equals Firebase Auth UID)
+// Fields:
+//   - ownerId: string (required, immutable, 1..128 chars, == userId)
+//   - displayName: string (optional, 0..120 chars)
+//   - email: string (optional, immutable, 0..200 chars, '' or valid email)
+//   - planTier: string (required, immutable, enum: 'free' | 'pro'; create must be 'free')
+//   - activePathId: string (optional, 0..48 chars)
+//   - activeCustomPlanId: string (optional, 0..64 chars)
+//   - dailyMinutes: number (optional, 1..720)
+//   - dailyPages: number (optional, 1..500)
+//   - theme: string (optional, enum: 'day' | 'sepia' | 'night' | 'oled')
+//   - readingWpm: number (optional, 50..1000)
+//   - readingWpmSamples: number (optional, 0..1000000)
+//   - readerFont: string (optional, enum: 'amiri' | 'naskh' | 'cairo')
+//   - readerSize: number (optional, 12..48)
+//   - readerLineHeight: number (optional, 1.0..3.5)
+//   - readerFnScale: number (optional, 0.5..1.5)
+//   - readerMode: string (optional, enum: 'pages' | 'scroll')
+//   - streakDays: number (optional, 0..50000)
+//   - lastReadDate: string (optional, 0..20 chars, '' or YYYY-MM-DD)
+//   - lastBookId: string (optional, 0..64 chars)
+//   - createdAt: number (required, immutable, epoch ms 0..9999999999999)
+//   - updatedAt: number (required, epoch ms >= createdAt)
+//
+// Collection: readingProgress
+// Document ID: {progressId} (pattern: {uid}_{bookId})
+// Fields:
+//   - ownerId: string (required, immutable, 1..128 chars)
+//   - bookId: string (required, immutable, 1..64 chars)
+//   - currentPage: number (required, 1..50000, <= totalPages)
+//   - totalPages: number (required, 1..50000)
+//   - scrollRatio: number (optional, 0.0..1.0)
+//   - status: string (required, enum: 'reading' | 'completed')
+//   - minutesSpent: number (optional, 0..1000000)
+//   - pagesReadToday: number (optional, 0..50000)
+//   - lastReadDay: string (optional, 0..20 chars, '' or YYYY-MM-DD)
+//   - updatedAt: number (required, epoch ms 0..9999999999999)
+//
+// Collection: highlights
+// Document ID: {highlightId} (auto-generated)
+// Fields:
+//   - ownerId: string (required, immutable, 1..128 chars)
+//   - bookId: string (required, immutable, 1..64 chars)
+//   - bookTitle: string (required, 1..200 chars)
+//   - page: number (required, 1..50000)
+//   - printedPage: string (optional, 0..32 chars)
+//   - quote: string (required, 1..2500 chars)
+//   - note: string (optional, 0..3000 chars)
+//   - kind: string (required, enum: 'benefit' | 'principle' | 'question' | 'quote')
+//   - color: string (required, enum: 'gold' | 'emerald' | 'sky' | 'rose')
+//   - conceptTag: string (optional, 0..64 chars)
+//   - createdAt: number (required, immutable, epoch ms 0..9999999999999)
+//   - updatedAt: number (required, epoch ms >= createdAt)
+//
+// Collection: terms
+// Document ID: {termId} (auto-generated)
+// Fields:
+//   - ownerId: string (required, immutable, 1..128 chars)
+//   - term: string (required, 1..120 chars)
+//   - root: string (optional, 0..48 chars)
+//   - definition: string (required, 1..2000 chars)
+//   - excerpt: string (optional, 0..1200 chars)
+//   - bookId: string (optional, 0..64 chars)
+//   - bookTitle: string (optional, 0..200 chars)
+//   - page: number (optional, 1..50000)
+//   - srsState: string (required, enum: 'new' | 'learning' | 'mastered'; create must be 'new')
+//   - srsDueAt: number (required, epoch ms 0..9999999999999)
+//   - srsIntervalDays: number (required, 0..3650; create must be 0)
+//   - srsEase: number (required, 1.0..5.0)
+//   - srsReps: number (required, 0..100000; create must be 0)
+//   - createdAt: number (required, immutable, epoch ms 0..9999999999999)
+//   - updatedAt: number (required, epoch ms >= createdAt)
+//
+// Collection: stations
+// Document ID: {stationId} (auto-generated)
+// Fields:
+//   - ownerId: string (required, immutable, 1..128 chars)
+//   - bookId: string (required, immutable, 1..64 chars)
+//   - bookTitle: string (required, 1..200 chars)
+//   - stationNum: number (required, 1..5000)
+//   - fromPage: number (required, 1..50000)
+//   - toPage: number (required, 1..50000, >= fromPage)
+//   - reflectionType: string (required, enum: 'core_idea' | 'question' | 'connection' | 'application')
+//   - summary: string (required, 1..3500 chars)
+//   - createdAt: number (required, immutable, epoch ms 0..9999999999999)
+//   - updatedAt: number (required, epoch ms >= createdAt)
+//
+// Collection: customPlans
+// Document ID: {planId} (auto-generated)
+// Fields:
+//   - ownerId: string (required, immutable, 1..128 chars)
+//   - title: string (required, 1..160 chars)
+//   - goal: string (optional, 0..500 chars)
+//   - bookIds: list<string> (required, 1..40 unique book IDs, every element 0..39 validated 1..64 chars)
+//   - dailyMinutes: number (required, 5..720)
+//   - isPublic: bool (required)
+//   - createdAt: number (required, immutable, epoch ms 0..9999999999999)
+//   - updatedAt: number (required, epoch ms >= createdAt)
+//
+// Collection: quizResults
+// Document ID: {resultId} (pattern: {uid}_{bookId}_{scopeSuffix}, where scopeSuffix is 'book' when scope == 'book' or 's' + string(stationNum) when scope == 'station')
+// Fields:
+//   - ownerId: string (required, immutable, 1..128 chars)
+//   - bookId: string (required, immutable, 1..64 chars)
+//   - bookTitle: string (required, 1..200 chars)
+//   - scope: string (required, immutable, enum: 'station' | 'book')
+//   - stationNum: int (required, immutable, 0..500; 0 when scope == 'book', >= 1 when scope == 'station')
+//   - score: int (required, 0..total)
+//   - total: int (required, 1..20)
+//   - passed: bool (required, must equal (score * 5 >= total * 3))
+//   - attempts: int (required, 1..500; create must be 1, update increments by 0..1)
+//   - createdAt: number (required, immutable, epoch ms 0..9999999999999)
+//   - updatedAt: number (required, epoch ms 0..9999999999999, >= createdAt)
+//
+// Collection: readingCircles
+// Document ID: {circleId} (auto-generated)
+// Fields:
+//   - ownerId: string (required, immutable, 1..128 chars)
+//   - ownerName: string (required, immutable, 1..120 chars)
+//   - title: string (required, 1..160 chars)
+//   - bookId: string (required, immutable, 1..64 chars)
+//   - bookTitle: string (required, 1..200 chars)
+//   - stationNum: int (required, 1..500)
+//   - inviteCode: string (required, immutable, 6..24 chars)
+//   - memberIds: list<string> (required, 1..40 unique UIDs, every element 0..39 validated 1..128 chars)
+//   - isOpen: bool (required)
+//   - createdAt: number (required, immutable, epoch ms 0..9999999999999)
+//   - updatedAt: number (required, epoch ms >= createdAt)
+//
+// Subcollection: readingCircles/{circleId}/notes
+// Document ID: {noteId} (auto-generated)
+// Fields:
+//   - circleId: string (required, immutable, 1..128 chars, == parent circleId)
+//   - ownerId: string (required, immutable, 1..128 chars)
+//   - authorName: string (required, 1..120 chars)
+//   - kind: string (required, enum: 'benefit' | 'question' | 'agreement')
+//   - body: string (required, 1..2000 chars)
+//   - page: int (optional, 0..10000)
+//   - createdAt: number (required, immutable, epoch ms 0..9999999999999)
+//
+// Collection: bookDiscussions
+// Document ID: {postId} (auto-generated)
+// Fields (no PII/email stored):
+//   - ownerId: string (required, immutable, 1..128 chars, == request.auth.uid on create)
+//   - authorName: string (required, immutable, 1..120 chars)
+//   - bookId: string (required, immutable, 1..64 chars)
+//   - bookTitle: string (required, immutable, 1..200 chars)
+//   - stationNum: int (required, immutable, 0..500; 0 = general book discussion, >= 1 = specific station)
+//   - kind: string (required, enum: 'insight' | 'question' | 'reflection')
+//   - body: string (required, 4..1800 chars)
+//   - circleInviteCode: string (optional, 0..24 chars)
+//   - createdAt: number (required, immutable, epoch ms 0..9999999999999)
+//
+// Collection: catalogBooks & catalogChunks
+// Document ID: {bookId} / {bookId}_{chunkIndex}
+// Server-owned dynamic catalog metadata and 15-page chunks written & read exclusively
+// by the Express backend via firebase-admin. Direct client access is denied.
+//
+// ===============================================================
+// Access Matrix
+// ===============================================================
+//
+// /userProfiles/{userId}
+//   - get, delete: owner only (request.auth.uid == userId)
+//   - list: denied (prevents PII/email enumeration)
+//   - create: owner only (ownerId == userId, planTier == 'free', non-empty email matches verified auth token email, schema valid)
+//   - update: owner only (mutable: preferences incl. activeCustomPlanId, displayName, streakDays, lastReadDate,
+//             lastBookId, updatedAt; immutable: ownerId, planTier, createdAt, email)
+//
+// /readingProgress/{progressId}
+//   - get, list, delete: owner only (resource.data.ownerId == request.auth.uid)
+//   - create: owner only (schema valid incl. optional scrollRatio, ownerId == uid, progressId == uid + '_' + bookId)
+//   - update: owner only (immutable: ownerId, bookId; schema valid)
+//
+// /highlights/{highlightId}
+//   - get, list, delete: owner only (resource.data.ownerId == request.auth.uid)
+//   - create: owner only (ownerId == uid, schema valid)
+//   - update: owner only (immutable: ownerId, bookId, createdAt; schema valid)
+//
+// /terms/{termId}
+//   - get, list, delete: owner only (resource.data.ownerId == request.auth.uid)
+//   - create: owner only (ownerId == uid, srsState == 'new', srsReps == 0, srsIntervalDays == 0, schema valid)
+//   - update: owner only (immutable: ownerId, createdAt; schema valid)
+//
+// /stations/{stationId}
+//   - get, list, delete: owner only (resource.data.ownerId == request.auth.uid)
+//   - create: owner only (ownerId == uid, schema valid)
+//   - update: owner only (immutable: ownerId, bookId, createdAt; schema valid)
+//
+// /customPlans/{planId}
+//   - get, list: authenticated owner OR any authenticated user when isPublic == true
+//   - delete: owner only (resource.data.ownerId == request.auth.uid)
+//   - create: owner only (ownerId == uid, schema valid)
+//   - update: owner only (immutable: ownerId, createdAt; schema valid)
+//
+// /quizResults/{resultId}
+//   - get, list, delete: owner only (resource.data.ownerId == request.auth.uid)
+//   - create: owner only (schema valid, ownerId == uid, attempts == 1,
+//             resultId == uid + '_' + bookId + '_' + (scope == 'book' ? 'book' : 's' + string(stationNum)))
+//   - update: owner only (immutable: ownerId, bookId, scope, stationNum, createdAt;
+//             schema valid; attempts >= prev and attempts <= prev + 1)
+//
+// /readingCircles/{circleId}
+//   - get, list: authenticated members ONLY (request.auth.uid in resource.data.memberIds);
+//                invite-code lookup and joining are handled exclusively server-side via POST /api/circles/join (Admin SDK)
+//   - create: authenticated owner (ownerId == uid, memberIds == [uid], schema valid)
+//   - update: owner ONLY updating circle metadata (immutable: ownerId, ownerName, bookId, inviteCode, createdAt, memberIds)
+//   - delete: owner only (resource.data.ownerId == request.auth.uid)
+//
+// /readingCircles/{circleId}/notes/{noteId}
+//   - get, list: authenticated member of existing parent circle
+//   - create: authenticated member of existing parent circle (ownerId == uid, circleId == circleId, schema valid)
+//   - update: denied (immutable circle notes)
+//   - delete: note author OR parent circle owner
+//
+// /bookDiscussions/{postId}
+//   - get: authenticated users (no PII/email stored)
+//   - list: authenticated users with bounded query limit (request.query.limit != null && request.query.limit <= 50)
+//   - create: authenticated owner (ownerId == uid, schema valid)
+//   - update: denied (immutable discussion posts)
+//   - delete: owner only (resource.data.ownerId == request.auth.uid)
+//
+// /catalogBooks/{bookId}, /catalogChunks/{chunkId}, and all unmatched paths
+//   - read, write: denied (server-only via firebase-admin)
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------------
+    // Shared Security & Validation Helpers
+    // ---------------------------------------------------------------
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEpochMs(val) {
+      return val is number && val >= 0 && val <= 9999999999999;
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() <= 200
+        && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$");
+    }
+
+    function isValidDateYmdOrEmpty(val) {
+      return val is string
+        && val.size() <= 20
+        && (val == '' || val.matches("^\\d{4}-\\d{2}-\\d{2}$"));
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data)
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data)
+        || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    // Composable bounded list validation: verifies every present index 0..39
+    function isValidStringItemAt(arr, idx, minLen, maxLen) {
+      return idx >= arr.size()
+        || (arr[idx] is string && arr[idx].size() >= minLen && arr[idx].size() <= maxLen);
+    }
+
+    function isValidStringSlice5(arr, start, minLen, maxLen) {
+      return isValidStringItemAt(arr, start, minLen, maxLen)
+        && isValidStringItemAt(arr, start + 1, minLen, maxLen)
+        && isValidStringItemAt(arr, start + 2, minLen, maxLen)
+        && isValidStringItemAt(arr, start + 3, minLen, maxLen)
+        && isValidStringItemAt(arr, start + 4, minLen, maxLen);
+    }
+
+    function isValidStringSlice20(arr, start, minLen, maxLen) {
+      return isValidStringSlice5(arr, start, minLen, maxLen)
+        && isValidStringSlice5(arr, start + 5, minLen, maxLen)
+        && isValidStringSlice5(arr, start + 10, minLen, maxLen)
+        && isValidStringSlice5(arr, start + 15, minLen, maxLen);
+    }
+
+    function isValidBoundedStringList40(arr, minLen, maxLen) {
+      return arr is list
+        && arr.size() >= 1
+        && arr.size() <= 40
+        && arr.toSet().size() == arr.size()
+        && isValidStringSlice20(arr, 0, minLen, maxLen)
+        && isValidStringSlice20(arr, 20, minLen, maxLen);
+    }
+
+    function isCircleMember(circleId) {
+      return isAuthenticated()
+        && exists(/databases/$(database)/documents/readingCircles/$(circleId))
+        && request.auth.uid in get(/databases/$(database)/documents/readingCircles/$(circleId)).data.memberIds;
+    }
+
+    // ---------------------------------------------------------------
+    // Domain Validators (invoked on BOTH create and update)
+    // ---------------------------------------------------------------
+
+    function isValidUserPrefs(data) {
+      return isValidOptionalString(data, 'activePathId', 48)
+        && isValidOptionalString(data, 'activeCustomPlanId', 64)
+        && isValidOptionalNumber(data, 'dailyMinutes', 1, 720)
+        && isValidOptionalNumber(data, 'dailyPages', 1, 500)
+        && (!('theme' in data) || (data.theme is string && data.theme in ['day', 'sepia', 'night', 'oled']))
+        && isValidOptionalNumber(data, 'readingWpm', 50, 1000)
+        && isValidOptionalNumber(data, 'readingWpmSamples', 0, 1000000)
+        && (!('readerFont' in data) || (data.readerFont is string && data.readerFont in ['amiri', 'naskh', 'cairo']))
+        && isValidOptionalNumber(data, 'readerSize', 12, 48)
+        && isValidOptionalNumber(data, 'readerLineHeight', 1.0, 3.5)
+        && isValidOptionalNumber(data, 'readerFnScale', 0.5, 1.5)
+        && (!('readerMode' in data) || (data.readerMode is string && data.readerMode in ['pages', 'scroll']));
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['ownerId', 'planTier', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'email', 'planTier', 'activePathId',
+          'activeCustomPlanId', 'dailyMinutes', 'dailyPages', 'theme',
+          'readingWpm', 'readingWpmSamples', 'readerFont', 'readerSize',
+          'readerLineHeight', 'readerFnScale', 'readerMode', 'streakDays',
+          'lastReadDate', 'lastBookId', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && isValidOptionalString(data, 'displayName', 120)
+        && (!('email' in data) || (data.email is string && data.email.size() <= 200 && (data.email == '' || isValidEmail(data.email))))
+        && data.planTier is string && data.planTier in ['free', 'pro']
+        && isValidUserPrefs(data)
+        && isValidOptionalNumber(data, 'streakDays', 0, 50000)
+        && (!('lastReadDate' in data) || isValidDateYmdOrEmpty(data.lastReadDate))
+        && isValidOptionalString(data, 'lastBookId', 64)
+        && isValidEpochMs(data.createdAt)
+        && isValidEpochMs(data.updatedAt)
+        && data.updatedAt >= data.createdAt;
+    }
+
+    function isValidReadingProgress(data) {
+      return data.keys().hasAll(['ownerId', 'bookId', 'currentPage', 'totalPages', 'status', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'bookId', 'currentPage', 'totalPages', 'scrollRatio',
+          'status', 'minutesSpent', 'pagesReadToday', 'lastReadDay', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.bookId is string && data.bookId.size() >= 1 && data.bookId.size() <= 64
+        && data.totalPages is number && data.totalPages >= 1 && data.totalPages <= 50000
+        && data.currentPage is number && data.currentPage >= 1 && data.currentPage <= data.totalPages
+        && isValidOptionalNumber(data, 'scrollRatio', 0.0, 1.0)
+        && data.status is string && data.status in ['reading', 'completed']
+        && isValidOptionalNumber(data, 'minutesSpent', 0, 1000000)
+        && isValidOptionalNumber(data, 'pagesReadToday', 0, 50000)
+        && (!('lastReadDay' in data) || isValidDateYmdOrEmpty(data.lastReadDay))
+        && isValidEpochMs(data.updatedAt);
+    }
+
+    function isValidHighlight(data) {
+      return data.keys().hasAll([
+          'ownerId', 'bookId', 'bookTitle', 'page', 'quote',
+          'kind', 'color', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'bookId', 'bookTitle', 'page', 'printedPage',
+          'quote', 'note', 'kind', 'color', 'conceptTag',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.bookId is string && data.bookId.size() >= 1 && data.bookId.size() <= 64
+        && data.bookTitle is string && data.bookTitle.size() >= 1 && data.bookTitle.size() <= 200
+        && data.page is number && data.page >= 1 && data.page <= 50000
+        && isValidOptionalString(data, 'printedPage', 32)
+        && data.quote is string && data.quote.size() >= 1 && data.quote.size() <= 2500
+        && isValidOptionalString(data, 'note', 3000)
+        && data.kind is string && data.kind in ['benefit', 'principle', 'question', 'quote']
+        && data.color is string && data.color in ['gold', 'emerald', 'sky', 'rose']
+        && isValidOptionalString(data, 'conceptTag', 64)
+        && isValidEpochMs(data.createdAt)
+        && isValidEpochMs(data.updatedAt)
+        && data.updatedAt >= data.createdAt;
+    }
+
+    function isValidTermCard(data) {
+      return data.keys().hasAll([
+          'ownerId', 'term', 'definition', 'srsState', 'srsDueAt',
+          'srsIntervalDays', 'srsEase', 'srsReps', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'term', 'root', 'definition', 'excerpt',
+          'bookId', 'bookTitle', 'page', 'srsState', 'srsDueAt',
+          'srsIntervalDays', 'srsEase', 'srsReps', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.term is string && data.term.size() >= 1 && data.term.size() <= 120
+        && isValidOptionalString(data, 'root', 48)
+        && data.definition is string && data.definition.size() >= 1 && data.definition.size() <= 2000
+        && isValidOptionalString(data, 'excerpt', 1200)
+        && isValidOptionalString(data, 'bookId', 64)
+        && isValidOptionalString(data, 'bookTitle', 200)
+        && isValidOptionalNumber(data, 'page', 1, 50000)
+        && data.srsState is string && data.srsState in ['new', 'learning', 'mastered']
+        && isValidEpochMs(data.srsDueAt)
+        && data.srsIntervalDays is number && data.srsIntervalDays >= 0 && data.srsIntervalDays <= 3650
+        && data.srsEase is number && data.srsEase >= 1.0 && data.srsEase <= 5.0
+        && data.srsReps is number && data.srsReps >= 0 && data.srsReps <= 100000
+        && isValidEpochMs(data.createdAt)
+        && isValidEpochMs(data.updatedAt)
+        && data.updatedAt >= data.createdAt;
+    }
+
+    function isValidStationReflection(data) {
+      return data.keys().hasAll([
+          'ownerId', 'bookId', 'bookTitle', 'stationNum', 'fromPage',
+          'toPage', 'reflectionType', 'summary', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'bookId', 'bookTitle', 'stationNum', 'fromPage',
+          'toPage', 'reflectionType', 'summary', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.bookId is string && data.bookId.size() >= 1 && data.bookId.size() <= 64
+        && data.bookTitle is string && data.bookTitle.size() >= 1 && data.bookTitle.size() <= 200
+        && data.stationNum is number && data.stationNum >= 1 && data.stationNum <= 5000
+        && data.fromPage is number && data.fromPage >= 1 && data.fromPage <= 50000
+        && data.toPage is number && data.toPage >= data.fromPage && data.toPage <= 50000
+        && data.reflectionType is string && data.reflectionType in ['core_idea', 'question', 'connection', 'application']
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 3500
+        && isValidEpochMs(data.createdAt)
+        && isValidEpochMs(data.updatedAt)
+        && data.updatedAt >= data.createdAt;
+    }
+
+    function isValidCustomPlan(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'bookIds', 'dailyMinutes',
+          'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'goal', 'bookIds', 'dailyMinutes',
+          'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && isValidOptionalString(data, 'goal', 500)
+        && isValidBoundedStringList40(data.bookIds, 1, 64)
+        && data.dailyMinutes is number && data.dailyMinutes >= 5 && data.dailyMinutes <= 720
+        && data.isPublic is bool
+        && isValidEpochMs(data.createdAt)
+        && isValidEpochMs(data.updatedAt)
+        && data.updatedAt >= data.createdAt;
+    }
+
+    function isValidReadingCircle(data) {
+      return data.keys().hasAll([
+          'ownerId', 'ownerName', 'title', 'bookId', 'bookTitle',
+          'stationNum', 'inviteCode', 'memberIds', 'isOpen',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'ownerName', 'title', 'bookId', 'bookTitle',
+          'stationNum', 'inviteCode', 'memberIds', 'isOpen',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 120
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.bookId is string && data.bookId.size() >= 1 && data.bookId.size() <= 64
+        && data.bookTitle is string && data.bookTitle.size() >= 1 && data.bookTitle.size() <= 200
+        && data.stationNum is int && data.stationNum >= 1 && data.stationNum <= 500
+        && data.inviteCode is string && data.inviteCode.size() >= 6 && data.inviteCode.size() <= 24
+        && isValidBoundedStringList40(data.memberIds, 1, 128)
+        && data.isOpen is bool
+        && isValidEpochMs(data.createdAt)
+        && isValidEpochMs(data.updatedAt)
+        && data.updatedAt >= data.createdAt;
+    }
+
+    function isValidCircleNote(data) {
+      return data.keys().hasAll([
+          'circleId', 'ownerId', 'authorName', 'kind', 'body', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'circleId', 'ownerId', 'authorName', 'kind', 'body', 'page', 'createdAt'
+        ])
+        && data.circleId is string && data.circleId.size() >= 1 && data.circleId.size() <= 128
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && data.kind is string && data.kind in ['benefit', 'question', 'agreement']
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 2000
+        && (!('page' in data) || (data.page is int && data.page >= 0 && data.page <= 10000))
+        && isValidEpochMs(data.createdAt);
+    }
+
+    function isValidQuizResult(data) {
+      return data.keys().hasAll([
+          'ownerId', 'bookId', 'bookTitle', 'scope', 'stationNum',
+          'score', 'total', 'passed', 'attempts', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'bookId', 'bookTitle', 'scope', 'stationNum',
+          'score', 'total', 'passed', 'attempts', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.bookId is string && data.bookId.size() >= 1 && data.bookId.size() <= 64
+        && data.bookTitle is string && data.bookTitle.size() >= 1 && data.bookTitle.size() <= 200
+        && data.scope is string && data.scope in ['station', 'book']
+        && data.stationNum is int && data.stationNum >= 0 && data.stationNum <= 500
+        && ((data.scope == 'book' && data.stationNum == 0) || (data.scope == 'station' && data.stationNum >= 1))
+        && data.total is int && data.total >= 1 && data.total <= 20
+        && data.score is int && data.score >= 0 && data.score <= data.total
+        && data.passed is bool && data.passed == (data.score * 5 >= data.total * 3)
+        && data.attempts is int && data.attempts >= 1 && data.attempts <= 500
+        && isValidEpochMs(data.createdAt)
+        && isValidEpochMs(data.updatedAt)
+        && data.updatedAt >= data.createdAt;
+    }
+
+    function isValidBookDiscussion(data) {
+      return data.keys().hasAll([
+          'ownerId', 'authorName', 'bookId', 'bookTitle',
+          'stationNum', 'kind', 'body', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'authorName', 'bookId', 'bookTitle',
+          'stationNum', 'kind', 'body', 'circleInviteCode', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && data.bookId is string && data.bookId.size() >= 1 && data.bookId.size() <= 64
+        && data.bookTitle is string && data.bookTitle.size() >= 1 && data.bookTitle.size() <= 200
+        && data.stationNum is int && data.stationNum >= 0 && data.stationNum <= 500
+        && data.kind is string && data.kind in ['insight', 'question', 'reflection']
+        && data.body is string && data.body.size() >= 4 && data.body.size() <= 1800
+        && isValidOptionalString(data, 'circleInviteCode', 24)
+        && isValidEpochMs(data.createdAt);
+    }
+
+    // ---------------------------------------------------------------
+    // Collection Match Rules
+    // ---------------------------------------------------------------
+
+    match /userProfiles/{userId} {
+      allow get, delete: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidUserProfile(request.resource.data)
+        && request.resource.data.ownerId == userId
+        && request.resource.data.planTier == 'free'
+        && (
+          !('email' in request.resource.data)
+          || request.resource.data.email == ''
+          || (request.auth.token.email_verified == true && request.resource.data.email == request.auth.token.email)
+        );
+      allow update: if isOwner(userId)
+        && areImmutableFieldsUnchanged(['ownerId', 'planTier', 'createdAt', 'email'])
+        && isValidUserProfile(request.resource.data);
+    }
+
+    match /readingProgress/{progressId} {
+      allow get, list, delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && isValidReadingProgress(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && progressId == request.auth.uid + '_' + request.resource.data.bookId;
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'bookId'])
+        && isValidReadingProgress(request.resource.data);
+    }
+
+    match /highlights/{highlightId} {
+      allow get, list, delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidHighlight(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'bookId', 'createdAt'])
+        && isValidHighlight(request.resource.data);
+    }
+
+    match /terms/{termId} {
+      allow get, list, delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.srsState == 'new'
+        && request.resource.data.srsReps == 0
+        && request.resource.data.srsIntervalDays == 0
+        && isValidTermCard(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidTermCard(request.resource.data);
+    }
+
+    match /stations/{stationId} {
+      allow get, list, delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidStationReflection(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'bookId', 'createdAt'])
+        && isValidStationReflection(request.resource.data);
+    }
+
+    match /customPlans/{planId} {
+      allow get, list: if isAuthenticated()
+        && (resource.data.ownerId == request.auth.uid || resource.data.isPublic == true);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidCustomPlan(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidCustomPlan(request.resource.data);
+    }
+
+    match /quizResults/{resultId} {
+      allow get, list, delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && isValidQuizResult(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.attempts == 1
+        && resultId == request.auth.uid + '_' + request.resource.data.bookId + '_' + (request.resource.data.scope == 'book' ? 'book' : 's' + string(request.resource.data.stationNum));
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'bookId', 'scope', 'stationNum', 'createdAt'])
+        && isValidQuizResult(request.resource.data)
+        && request.resource.data.attempts >= resource.data.attempts
+        && request.resource.data.attempts <= resource.data.attempts + 1;
+    }
+
+    match /readingCircles/{circleId} {
+      allow get, list: if isAuthenticated()
+        && request.auth.uid in resource.data.memberIds;
+      allow create: if isAuthenticated()
+        && isValidReadingCircle(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.memberIds == [request.auth.uid];
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && isValidReadingCircle(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'ownerName', 'bookId', 'inviteCode', 'createdAt', 'memberIds']);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+
+      match /notes/{noteId} {
+        allow get, list: if isCircleMember(circleId);
+        allow create: if isCircleMember(circleId)
+          && request.resource.data.ownerId == request.auth.uid
+          && request.resource.data.circleId == circleId
+          && isValidCircleNote(request.resource.data);
+        allow update: if false;
+        allow delete: if isAuthenticated()
+          && (
+            resource.data.ownerId == request.auth.uid
+            || (
+              exists(/databases/$(database)/documents/readingCircles/$(circleId))
+              && get(/databases/$(database)/documents/readingCircles/$(circleId)).data.ownerId == request.auth.uid
+            )
+          );
+      }
+    }
+
+    match /bookDiscussions/{postId} {
+      allow get: if isAuthenticated();
+      allow list: if isAuthenticated()
+        && request.query.limit != null
+        && request.query.limit <= 50;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidBookDiscussion(request.resource.data);
+      allow update: if false;
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /catalogBooks/{bookId} {
+      allow read, write: if false;
+    }
+
+    match /catalogChunks/{chunkId} {
+      allow read, write: if false;
+    }
+
+    // Default deny for all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

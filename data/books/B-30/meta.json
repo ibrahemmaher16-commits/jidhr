@@ -1,0 +1,59 @@
+{
+  "id": "B-30",
+  "slug": "mudawat-al-nufus",
+  "title": "مداواة النفوس وطرد الهمّ",
+  "author": "ابن حزم الأندلسي (مختارات محقّقة)",
+  "cover": "/covers/b30-mudawat.webp",
+  "pathId": "P5",
+  "level": "تأسيسي",
+  "pageCount": 7,
+  "chunkSize": 15,
+  "chunkCount": 1,
+  "stationInterval": 4,
+  "totalChars": 4026,
+  "estMinutes": 5,
+  "chapters": [
+    {
+      "title": "١. سرّ السعي الإنساني: طرد الهمّ",
+      "from": 1,
+      "to": 2
+    },
+    {
+      "title": "٢. في معالجة القلق والمقارنات",
+      "from": 3,
+      "to": 4
+    },
+    {
+      "title": "٣. في الصداقة والإنصاف وسلامة الصدر",
+      "from": 5,
+      "to": 6
+    },
+    {
+      "title": "٤. في راحة العلم وبقاء الأثر",
+      "from": 7,
+      "to": 7
+    }
+  ],
+  "pageLabels": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7"
+  ],
+  "printedRange": [
+    1,
+    7
+  ],
+  "charCounts": [
+    707,
+    611,
+    654,
+    542,
+    529,
+    386,
+    597
+  ]
+}
