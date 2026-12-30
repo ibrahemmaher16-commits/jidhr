@@ -1,15 +1,17 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
   BookMarked,
   BookOpen,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
+  Compass,
   GraduationCap,
   HelpCircle,
   NotebookPen,
-  Sparkles,
 } from 'lucide-react';
 import { CertificateModal } from '../components/CertificateModal';
 import { PathQuizModal } from '../components/PathQuizModal';
@@ -53,9 +55,14 @@ const SHORT_PATH_LABELS: Record<string, string> = {
   P6: 'الشعر والأدب والفصاحة',
 };
 
+/** Calm 2-tone heritage palette: forest green for foundational/core paths, warm amber for language/calm/literature */
+function getPathToneColor(pathId: string): string {
+  return ['P2', 'P5', 'P6'].includes(pathId) ? 'var(--accent)' : 'var(--brand)';
+}
+
 function getBookTypeLabel(book: BookSummary): string {
   if (book.id === 'B-00') return 'دليل تأسيسي';
-  if (book.pageCount >= 30) return 'نص كامل';
+  if (book.pageCount >= 14) return 'نص كامل';
   return 'مختارات ممهدة';
 }
 
@@ -79,6 +86,7 @@ export function PathsView() {
   const [quizOpen, setQuizOpen] = useState(false);
   const [examBook, setExamBook] = useState<BookSummary | null>(null);
   const [certBook, setCertBook] = useState<BookSummary | null>(null);
+  const sidebarRef = useRef<HTMLElement | null>(null);
 
   // Contemporary station interactive state (UID-scoped)
   const [savedStations, setSavedStations] = useState<Record<string, SavedStationState>>(() => loadSavedStations(uid));
@@ -120,6 +128,12 @@ export function PathsView() {
     showToast('حُفظت فائدتك على هذا المرجع المعاصر');
   };
 
+  const scrollMobilePaths = (dir: 'next' | 'prev') => {
+    const el = sidebarRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir === 'next' ? -230 : 230, behavior: 'smooth' });
+  };
+
   const companionByPath = useMemo(() => {
     const map: Record<string, ContemporaryBookStation[]> = {};
     for (const st of CONTEMPORARY_STATIONS) {
@@ -138,6 +152,7 @@ export function PathsView() {
   }
 
   const activePath = catalog.paths.find((p) => p.id === selectedPathId) || catalog.paths[0];
+  const activePathIndex = Math.max(0, catalog.paths.findIndex((p) => p.id === activePath.id));
   const pathBooks = activePath.bookIds.map((id) => booksById[id]).filter(Boolean);
   const pathCompanions = companionByPath[activePath.id] || [];
   const isActiveAdopted = hasChosenPath && effectivePrefs.activePathId === activePath.id;
@@ -160,67 +175,93 @@ export function PathsView() {
           </p>
         </div>
         <button type="button" className="btn btn-secondary" onClick={() => setQuizOpen(true)}>
-          <Sparkles size={16} />
+          <Compass size={16} />
           حدّد مسارك في ٦٠ ثانية
         </button>
       </header>
       {quizOpen && <PathQuizModal onClose={() => setQuizOpen(false)} />}
 
-      {/* 2-Column Editorial Master-Detail Layout (Sticky 7-Path Sidebar on Desktop, Horizontal Strip on Mobile) */}
+      {/* 2-Column Editorial Master-Detail Layout (Sticky 7-Path Sidebar on Desktop, Navigable Rail on Mobile) */}
       <div className="paths-master-layout">
-        <nav className="paths-sidebar" role="tablist" aria-label="المسارات السبعة">
-          {catalog.paths.map((p) => {
-            const selected = activePath.id === p.id;
-            const isAdopted = hasChosenPath && effectivePrefs.activePathId === p.id;
-            const totalCount = p.bookIds.length + (companionByPath[p.id]?.length || 0);
-            const doneCount = p.bookIds.filter((id) => progressMap[id]?.status === 'completed').length;
-            return (
+        <div className="paths-rail-column">
+          <div className="paths-mobile-hint">
+            <span className="muted" style={{ fontSize: 12.5, fontWeight: 700 }}>
+              المسار {toArNum(activePathIndex + 1)} من {toArNum(catalog.paths.length)} · اسحب للتنقّل
+            </span>
+            <div className="row-wrap" style={{ gap: 6 }}>
               <button
-                key={p.id}
                 type="button"
-                role="tab"
-                aria-selected={selected}
-                className={`path-tile${selected ? ' active' : ''}`}
-                onClick={() => {
-                  setSelectedPathId(p.id);
-                  setExpandedStationId(null);
-                }}
+                className="icon-btn"
+                aria-label="المسارات السابقة"
+                onClick={() => scrollMobilePaths('prev')}
               >
-                <span className="path-tile-head">
-                  <span className="path-tile-dot" style={{ background: p.accent }} aria-hidden="true" />
-                  <span className="path-tile-title">{SHORT_PATH_LABELS[p.id] || p.title}</span>
-                  {isAdopted && <span className="path-active-badge">نشط</span>}
-                </span>
-                <span className="path-tile-meta">
-                  <span>{toArNum(totalCount)} محطات</span>
-                  <span>·</span>
-                  <span>{toArNum(p.estimatedWeeks)} أسابيع</span>
-                  {doneCount > 0 && (
-                    <>
-                      <span>·</span>
-                      <span style={{ color: 'var(--brand)', fontWeight: 700 }}>{toArNum(doneCount)} مكتمل</span>
-                    </>
-                  )}
-                </span>
+                <ChevronRight size={18} />
               </button>
-            );
-          })}
-        </nav>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="المسارات التالية"
+                onClick={() => scrollMobilePaths('next')}
+              >
+                <ChevronLeft size={18} />
+              </button>
+            </div>
+          </div>
+
+          <div className="paths-sidebar-shell">
+            <nav ref={sidebarRef} className="paths-sidebar" role="tablist" aria-label="المسارات السبعة">
+              {catalog.paths.map((p) => {
+                const selected = activePath.id === p.id;
+                const isAdopted = hasChosenPath && effectivePrefs.activePathId === p.id;
+                const totalCount = p.bookIds.length + (companionByPath[p.id]?.length || 0);
+                const doneCount = p.bookIds.filter((id) => progressMap[id]?.status === 'completed').length;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    className={`path-tile${selected ? ' active' : ''}`}
+                    onClick={() => {
+                      setSelectedPathId(p.id);
+                      setExpandedStationId(null);
+                    }}
+                  >
+                    <span className="path-tile-head">
+                      <span className="path-tile-dot" style={{ background: getPathToneColor(p.id) }} aria-hidden="true" />
+                      <span className="path-tile-title">{SHORT_PATH_LABELS[p.id] || p.title}</span>
+                      {isAdopted && <span className="path-active-badge">نشط</span>}
+                    </span>
+                    <span className="path-tile-meta">
+                      <span>{toArNum(totalCount)} محطات</span>
+                      <span>·</span>
+                      <span>{toArNum(p.estimatedWeeks)} أسابيع</span>
+                      {doneCount > 0 && (
+                        <>
+                          <span>·</span>
+                          <span style={{ color: 'var(--brand)', fontWeight: 700 }}>{toArNum(doneCount)} مكتمل</span>
+                        </>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+        </div>
 
         {/* Active Path Detail Pane */}
         <div className="paths-detail-pane">
-          <section className="path-hero-clean" style={{ borderInlineStart: `5px solid ${activePath.accent}` }}>
+          <section className="path-hero-clean" style={{ borderInlineStart: `5px solid ${getPathToneColor(activePath.id)}` }}>
             <div className="row-between" style={{ gap: 12 }}>
               <div className="stack" style={{ gap: 4 }}>
                 <div className="row-wrap" style={{ gap: 6 }}>
                   <span className="pill pill-brand">{activePath.level}</span>
-                  <span className="pill">{toArNum(pathBooks.length)} كتب للقراءة الفورية</span>
-                  {pathCompanions.length > 0 && (
-                    <span className="pill pill-accent">
-                      + {toArNum(pathCompanions.length)} مراجع معاصرة مرفقة
-                    </span>
-                  )}
-                  <span className="pill">{toArNum(activePath.estimatedWeeks)} أسابيع</span>
+                  <span className="muted" style={{ fontSize: 13 }}>
+                    {toArNum(pathBooks.length)} كتب للقراءة الفورية
+                    {pathCompanions.length > 0 ? ` · ${toArNum(pathCompanions.length)} مراجع مرفقة` : ''}
+                    {' '}· {toArNum(activePath.estimatedWeeks)} أسابيع
+                  </span>
                 </div>
                 <h2 className="h2" style={{ fontSize: 22, margin: '4px 0 0' }}>{activePath.title}</h2>
                 <p className="muted" style={{ margin: 0, fontSize: 14.5 }}>{activePath.subtitle}</p>

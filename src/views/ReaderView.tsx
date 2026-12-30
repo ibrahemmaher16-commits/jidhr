@@ -22,7 +22,6 @@ import {
   PanelLeft,
   RotateCcw,
   Search,
-  Sparkles,
   Square,
   Timer,
   Type,
@@ -190,10 +189,10 @@ export function ReaderView() {
   const [pageText, setPageText] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState<number>(readerTargetPage || progressMap[bookId]?.currentPage || 1);
-  const [pageInput, setPageInput] = useState<string>(() => String(readerTargetPage || progressMap[bookId]?.currentPage || 1));
+  const [pageInput, setPageInput] = useState<string>(() => toArNum(readerTargetPage || progressMap[bookId]?.currentPage || 1));
 
   useEffect(() => {
-    setPageInput(String(page));
+    setPageInput(toArNum(page));
   }, [page]);
 
   const [focusMode, setFocusMode] = useState(false);
@@ -611,7 +610,7 @@ export function ReaderView() {
     if (normalized && Number.isFinite(v) && v >= 1 && v <= totalPages) {
       goToPage(Math.round(v), false);
     } else {
-      setPageInput(String(page));
+      setPageInput(toArNum(page));
     }
   }, [pageInput, totalPages, goToPage, page]);
   const pageHighlights = useMemo(
@@ -1024,8 +1023,7 @@ export function ReaderView() {
         <div className="row-wrap" style={{ gap: 6, flexWrap: 'nowrap' }}>
           <button
             type="button"
-            className={`btn ${calmSeconds !== null ? 'btn-primary' : 'btn-secondary'}`}
-            style={{ minHeight: 36, paddingInline: 10, fontSize: 12.5 }}
+            className={`btn reader-subbar-btn ${calmSeconds !== null ? 'btn-primary' : 'btn-secondary'}`}
             title="مؤقت جلسة سكينة هادئة (١٠ دقائق)"
             onClick={() => setCalmSeconds((s) => (s === null ? 10 * 60 : null))}
           >
@@ -1034,15 +1032,14 @@ export function ReaderView() {
           </button>
           <button
             type="button"
-            className={stationDone ? 'btn btn-secondary' : 'btn btn-primary'}
-            style={{ minHeight: 36, paddingInline: 11, fontSize: 12.5 }}
+            className={`btn reader-subbar-btn ${stationDone ? 'btn-secondary' : 'btn-primary'}`}
             onClick={() => {
               dismissSelection();
               setStationError('');
               setStationModalOpen(true);
             }}
           >
-            {stationDone ? <><CheckCircle2 size={14} /> موثّقة</> : <><Sparkles size={14} /> وثّق المحطة</>}
+            {stationDone ? <><CheckCircle2 size={14} /> موثّقة</> : <><BookmarkPlus size={14} /> وثّق المحطة</>}
           </button>
         </div>
       </div>
@@ -1225,7 +1222,7 @@ export function ReaderView() {
                   const clean = e.target.value
                     .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
                     .replace(/[^\d]/g, '');
-                  setPageInput(clean);
+                  setPageInput(clean ? toArNum(clean) : '');
                 }}
                 onBlur={commitPageInput}
               />

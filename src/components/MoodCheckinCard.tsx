@@ -85,8 +85,8 @@ export function MoodCheckinCard() {
   return (
     <section className="card mood-checkin-card stack" style={{ gap: 12 }}>
       <div className="row-between">
-        <div className="row-wrap" style={{ gap: 8 }}>
-          <span className="pill pill-brand">
+        <div className="stack" style={{ gap: 2 }}>
+          <span className="section-eyebrow">
             <Heart size={13} /> استقبال السكينة (اختياري)
           </span>
           <h2 className="h3" style={{ margin: 0 }}>كيف حال نفسك اليوم قبل القراءة؟</h2>

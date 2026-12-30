@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Award, BookMarked, BookOpen, Brain, CheckCircle2, Compass, Crown, Sparkles, User as UserIcon } from 'lucide-react';
+import { Award, BookMarked, BookOpen, Brain, CheckCircle2, Compass, Crown, User as UserIcon } from 'lucide-react';
 import { AwarenessDashboard } from '../components/AwarenessDashboard';
 import { CertificateModal } from '../components/CertificateModal';
 import { SeasonalChallengesSection } from '../components/SeasonalChallengesSection';
@@ -53,6 +53,12 @@ export function ProfileView() {
   }, [progressMap, booksById, quizResults]);
 
   const planLabel = profile?.planTier === 'pro' ? 'جِذر بلس' : 'الباقة التأسيسية (كل المزايا مجانية الآن)';
+  const hasProfileActivity =
+    summary.totalPages > 0 ||
+    highlights.length > 0 ||
+    terms.length > 0 ||
+    stations.length > 0 ||
+    summary.earnedCerts.length > 0;
 
   return (
     <div className="stack">
@@ -79,12 +85,10 @@ export function ProfileView() {
               {user?.displayName?.trim()?.[0] || <UserIcon size={28} />}
             </div>
             <div className="stack" style={{ gap: 4 }}>
-              <div className="row-wrap" style={{ gap: 8 }}>
-                <span className="pill pill-brand">
-                  <Sparkles size={13} /> ملف القارئ المعرفي
-                </span>
-                <span className="pill pill-accent">
-                  <Crown size={13} /> {planLabel}
+              <div className="row-wrap" style={{ gap: 10 }}>
+                <span className="hero-kicker" style={{ marginBottom: 0 }}>ملف القارئ المعرفي</span>
+                <span className="muted" style={{ fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <Crown size={13} color="var(--accent)" /> {planLabel}
                 </span>
               </div>
               <h1 className="h1" style={{ margin: '2px 0 0', fontSize: 26 }}>
@@ -111,25 +115,36 @@ export function ProfileView() {
           </div>
         </div>
 
-        {/* Summary KPI Strip */}
-        <div className="grid-3">
-          <div className="card-soft" style={{ padding: 14 }}>
-            <span className="muted" style={{ fontSize: 12.5 }}>الصفحات المقروءة</span>
-            <div className="h2" style={{ margin: '4px 0 0' }}>{toArNum(summary.totalPages)} صفحة</div>
-          </div>
-          <div className="card-soft" style={{ padding: 14 }}>
-            <span className="muted" style={{ fontSize: 12.5 }}>حصاد الخزانة والتثبيت</span>
-            <div className="h2" style={{ margin: '4px 0 0' }}>
-              {toArNum(highlights.length)} فائدة · {toArNum(terms.length)} مصطلح
+        {/* Summary KPI Strip — Only Shown Once Reader Has Real Activity */}
+        {hasProfileActivity ? (
+          <div className="grid-3">
+            <div className="card-soft" style={{ padding: 14 }}>
+              <span className="muted" style={{ fontSize: 12.5 }}>الصفحات المقروءة</span>
+              <div className="h2" style={{ margin: '4px 0 0' }}>{toArNum(summary.totalPages)} صفحة</div>
+            </div>
+            <div className="card-soft" style={{ padding: 14 }}>
+              <span className="muted" style={{ fontSize: 12.5 }}>حصاد الخزانة والتثبيت</span>
+              <div className="h2" style={{ margin: '4px 0 0' }}>
+                {toArNum(highlights.length)} فائدة · {toArNum(terms.length)} مصطلح
+              </div>
+            </div>
+            <div className="card-soft" style={{ padding: 14 }}>
+              <span className="muted" style={{ fontSize: 12.5 }}>الشهادات والمحطات</span>
+              <div className="h2" style={{ margin: '4px 0 0' }}>
+                {toArNum(summary.earnedCerts.length)} شهادة · {toArNum(stations.length)} محطة
+              </div>
             </div>
           </div>
-          <div className="card-soft" style={{ padding: 14 }}>
-            <span className="muted" style={{ fontSize: 12.5 }}>الشهادات والمحطات</span>
-            <div className="h2" style={{ margin: '4px 0 0' }}>
-              {toArNum(summary.earnedCerts.length)} شهادة · {toArNum(stations.length)} محطة
-            </div>
+        ) : (
+          <div className="card-soft row-between" style={{ padding: '14px 16px', gap: 12 }}>
+            <span className="muted" style={{ fontSize: 13.5 }}>
+              ستظهر هنا إحصائيات صفحاتك وفوائدك وشهاداتك تلقائيًا بمجرد قراءة أول صفحة أو حفظ أول فائدة.
+            </span>
+            <button type="button" className="btn btn-primary" onClick={() => openReader('B-00', 1)}>
+              <BookOpen size={16} /> ابدأ أول صفحة
+            </button>
           </div>
-        </div>
+        )}
       </section>
 
       {/* Awareness Compass + Mastery Rank + 28-Day Heatmap */}
@@ -139,7 +154,7 @@ export function ProfileView() {
       <section className="card stack" style={{ gap: 14 }}>
         <div className="row-between">
           <div>
-            <span className="pill pill-accent" style={{ marginBottom: 6 }}>
+            <span className="section-eyebrow" style={{ color: 'var(--accent)', marginBottom: 4 }}>
               <Award size={13} /> معرض شهادات الإتقان
             </span>
             <h2 className="h2" style={{ margin: 0 }}>الشهادات التي نِلتَها</h2>

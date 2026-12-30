@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, CheckCircle2, Feather, Flame, Sparkles, Trophy } from 'lucide-react';
+import { BookOpen, CheckCircle2, Feather, Flame, Trophy } from 'lucide-react';
 import { useJidhr } from '../context/JidhrContext';
 import { toArNum } from '../lib/arabic';
 
@@ -120,9 +120,7 @@ export function SeasonalChallengesSection() {
     <section className="card stack scroll-reveal" style={{ gap: 14 }} aria-label="التحديات الموسمية الجماعية">
       <div className="row-between" style={{ gap: 10 }}>
         <div className="stack" style={{ gap: 3 }}>
-          <span className="pill pill-brand" style={{ alignSelf: 'flex-start' }}>
-            <Sparkles size={13} /> التحديات الموسمية الوقورة
-          </span>
+          <span className="section-eyebrow">التحديات الموسمية الوقورة</span>
           <h2 className="h2" style={{ margin: '2px 0 0' }}>مواسم الانتظام وبناء العادة</h2>
           <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>
             تحديات هادئة تُقاس فيها همّتك بتقدّمك الحقيقي بلا ضغط ولا سباق مصطنع.
@@ -145,7 +143,7 @@ export function SeasonalChallengesSection() {
               }}
             >
               <div className="row-between" style={{ gap: 6 }}>
-                <span className="pill" style={{ fontSize: 11.5 }}>{ch.badge}</span>
+                <span className="muted" style={{ fontSize: 12, fontWeight: 700 }}>{ch.badge}</span>
                 {ch.icon}
               </div>
 

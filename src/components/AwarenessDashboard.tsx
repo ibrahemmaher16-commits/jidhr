@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Award, CalendarDays, Compass, ShieldCheck, Sparkles } from 'lucide-react';
+import { Award, CalendarDays, Compass, ShieldCheck } from 'lucide-react';
 import { useJidhr } from '../context/JidhrContext';
 import { toArNum, todayYmd } from '../lib/arabic';
 
@@ -173,11 +173,9 @@ export function AwarenessDashboard() {
       {/* 1. Intellectual Mastery Rank & Weekly Grace Shield */}
       <div className="card stack" style={{ gap: 12 }}>
         <div className="row-between">
-          <span className="pill pill-brand">
-            <Sparkles size={13} /> درجة الترقّي المعرفي
-          </span>
-          <span className="pill pill-accent">
-            <Award size={13} /> {toArNum(metrics.passedBookExams)} شهادة إتقان
+          <span className="section-eyebrow">درجة الترقّي المعرفي</span>
+          <span className="muted" style={{ fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            <Award size={13} color="var(--accent)" /> {toArNum(metrics.passedBookExams)} شهادة إتقان
           </span>
         </div>
 
@@ -263,7 +261,7 @@ export function AwarenessDashboard() {
       {/* 2. Four-Circle Awareness Compass */}
       <div className="card stack" style={{ gap: 12 }}>
         <div className="row-between">
-          <span className="pill pill-accent">
+          <span className="section-eyebrow" style={{ color: 'var(--accent)' }}>
             <Compass size={13} /> بوصلة الدوائر الأربع للوعي
           </span>
           <button

@@ -183,16 +183,13 @@ export function PlansView() {
       <section className="grid-2">
         {(catalog?.plans || []).map((tpl) => {
           const isActive = Boolean(matchedTemplate && matchedTemplate.id === tpl.id);
-          const isSuggested = !hasChosenPlan && tpl.id === 'rehab';
           return (
             <article key={tpl.id} className="card stack" style={{ gap: 10, borderColor: isActive ? 'var(--brand)' : 'var(--border)' }}>
               <div className="row-between">
                 <h2 className="h3" style={{ margin: 0 }}>{tpl.title}</h2>
-                {isActive ? (
+                {isActive && (
                   <span className="pill pill-brand"><CheckCircle2 size={13} /> مفعّلة</span>
-                ) : isSuggested ? (
-                  <span className="pill pill-accent">مقترحة للبداية</span>
-                ) : null}
+                )}
               </div>
               <div className="meta-row">
                 <Calendar size={14} />
@@ -221,14 +218,14 @@ export function PlansView() {
               <span className="muted">الدقائق اليومية</span>
               <strong>{toArNum(dailyMinutes)} دقيقة</strong>
             </div>
-            <input type="range" min={10} max={120} step={5} value={dailyMinutes} style={{ width: '100%' }} onChange={(e) => setDailyMinutes(Number(e.target.value))} />
+            <input type="range" className="jidhr-range" min={10} max={120} step={5} value={dailyMinutes} style={{ width: '100%' }} onChange={(e) => setDailyMinutes(Number(e.target.value))} />
           </div>
           <div>
             <div className="row-between" style={{ marginBottom: 4 }}>
               <span className="muted">الصفحات اليومية</span>
               <strong>{toArNum(dailyPages)} صفحة</strong>
             </div>
-            <input type="range" min={3} max={60} step={1} value={dailyPages} style={{ width: '100%' }} onChange={(e) => setDailyPages(Number(e.target.value))} />
+            <input type="range" className="jidhr-range" min={3} max={60} step={1} value={dailyPages} style={{ width: '100%' }} onChange={(e) => setDailyPages(Number(e.target.value))} />
           </div>
         </div>
         <button
