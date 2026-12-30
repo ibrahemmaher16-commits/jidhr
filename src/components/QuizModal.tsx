@@ -17,6 +17,33 @@ interface QuizModalProps {
   onClose: () => void;
 }
 
+function shuffleQuestionOptions(list: QuizQuestion[], seed: number): QuizQuestion[] {
+  return list.map((q, qIdx) => {
+    if (!Array.isArray(q.options) || q.options.length !== 4) return q;
+    const indices = [0, 1, 2, 3];
+    // Deterministic seeded LCG Fisher-Yates shuffle per question + attempt
+    let state = (seed * 2654435761 + (qIdx + 1) * 1597334677) >>> 0;
+    for (let i = indices.length - 1; i > 0; i -= 1) {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      const j = state % (i + 1);
+      [indices[i], indices[j]] = [indices[j], indices[i]];
+    }
+    const newOptions: [string, string, string, string] = [
+      q.options[indices[0]],
+      q.options[indices[1]],
+      q.options[indices[2]],
+      q.options[indices[3]],
+    ];
+    const newCorrectIndex = indices.indexOf(q.correctIndex);
+    const safeCorrectIndex = (newCorrectIndex >= 0 && newCorrectIndex <= 3 ? newCorrectIndex : 0) as 0 | 1 | 2 | 3;
+    return {
+      ...q,
+      options: newOptions,
+      correctIndex: safeCorrectIndex,
+    };
+  });
+}
+
 export function QuizModal({
   bookId,
   bookTitle,
@@ -28,6 +55,7 @@ export function QuizModal({
 }: QuizModalProps) {
   const { user, saveQuizResult, openAuthModal, showToast } = useJidhr();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const [attemptSeed, setAttemptSeed] = useState<number>(() => Math.floor(Date.now() % 1_000_000) + 17);
 
   const fallbackQuestions = useMemo(
     () => getBookQuizQuestions(bookId, bookTitle, scope),
@@ -62,9 +90,14 @@ export function QuizModal({
     return () => { alive = false; };
   }, [bookId, scope, stationNum]);
 
-  const questions = scope === 'station' && stationQuestions && stationQuestions.length > 0
+  const rawQuestions = scope === 'station' && stationQuestions && stationQuestions.length > 0
     ? stationQuestions
     : fallbackQuestions;
+
+  const questions = useMemo(
+    () => shuffleQuestionOptions(rawQuestions, attemptSeed),
+    [rawQuestions, attemptSeed]
+  );
 
   const [idx, setIdx] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
@@ -143,6 +176,7 @@ export function QuizModal({
   };
 
   const handleRetry = () => {
+    setAttemptSeed((s) => s + 131);
     setIdx(0);
     setSelected(null);
     setCorrectCount(0);

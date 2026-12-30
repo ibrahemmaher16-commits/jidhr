@@ -9,7 +9,8 @@ interface QuotePosterModalProps {
   quote: string;
   bookTitle: string;
   author?: string;
-  printedPage: string;
+  printedPage?: string;
+  kicker?: string;
   onClose: () => void;
 }
 
@@ -72,7 +73,7 @@ function wrapArabicText(ctx: CanvasRenderingContext2D, text: string, maxWidth: n
   return lines.slice(0, 12);
 }
 
-export function QuotePosterModal({ quote, bookTitle, author, printedPage, onClose }: QuotePosterModalProps) {
+export function QuotePosterModal({ quote, bookTitle, author, printedPage, kicker, onClose }: QuotePosterModalProps) {
   const [tpl, setTpl] = useState<PosterTemplate>('andalus');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -107,7 +108,7 @@ export function QuotePosterModal({ quote, bookTitle, author, printedPage, onClos
     ctx.textAlign = 'center';
     ctx.fillStyle = theme.accent;
     ctx.font = '700 32px Cairo, sans-serif';
-    ctx.fillText('فائدة من خزانة جِذر', W / 2, 168);
+    ctx.fillText(kicker || 'فائدة من خزانة جِذر', W / 2, 168);
 
     // Decorative divider
     ctx.fillRect(W / 2 - 64, 196, 128, 3);
@@ -144,8 +145,13 @@ export function QuotePosterModal({ quote, bookTitle, author, printedPage, onClos
 
     ctx.fillStyle = theme.muted;
     ctx.font = '400 28px Cairo, sans-serif';
-    const sub = [author, `صفحة ${toArNum(printedPage)}`].filter(Boolean).join(' · ');
-    ctx.fillText(sub, W / 2, H - 170);
+    const pagePart = printedPage
+      ? (/^\d+$/.test(printedPage.trim()) || /^[٠-٩]+$/.test(printedPage.trim())
+        ? `صفحة ${toArNum(printedPage)}`
+        : printedPage)
+      : '';
+    const sub = [author, pagePart].filter(Boolean).join(' · ');
+    if (sub) ctx.fillText(sub, W / 2, H - 170);
 
     // Jidhr brand signature
     const hostLabel = typeof window !== 'undefined' && window.location.host && window.location.host.length <= 28
@@ -154,7 +160,7 @@ export function QuotePosterModal({ quote, bookTitle, author, printedPage, onClos
     ctx.fillStyle = theme.accent;
     ctx.font = '700 26px Cairo, sans-serif';
     ctx.fillText(`جِذر — منصة التأسيس المعرفي والقراءة المنهجية${hostLabel}`, W / 2, H - 102);
-  }, [tpl, quote, bookTitle, author, printedPage]);
+  }, [tpl, quote, bookTitle, author, printedPage, kicker]);
 
   const handleDownload = () => {
     const canvas = canvasRef.current;

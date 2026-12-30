@@ -1,43 +1,12 @@
-import React, { useState } from 'react';
-import { Award, BookOpen, Brain, Compass, Feather, Flame, RefreshCw, ArrowLeft } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Award, BookOpen, Bookmark, Brain, Check, Compass, Feather, Flame, Image as ImageIcon, RefreshCw, ArrowLeft } from 'lucide-react';
 import { LiveBookShelf } from '../components/LiveBookShelf';
 import { MoodCheckinCard } from '../components/MoodCheckinCard';
 import { PathQuizModal } from '../components/PathQuizModal';
+import { QuotePosterModal } from '../components/QuotePosterModal';
 import { useJidhr } from '../context/JidhrContext';
+import { DAILY_GEMS, formatArabicTodayDate, getDailyGemIndex } from '../data/dailyGems';
 import { formatMinutesAr, toArNum, todayYmd } from '../lib/arabic';
-
-const DAILY_GEMS = [
-  {
-    kind: 'شعر وحكمة',
-    text: 'تعلّم فليس المرءُ يُولَدُ عالِمًا — وليس أخو عِلمٍ كمن هو جاهلُ',
-    source: 'الإمام الشافعي',
-    note: 'البداية المتواضعة كل يوم بعشر دقائق تصنع خلال عام فرقًا لا يصنعه الحماس المنقطع.',
-  },
-  {
-    kind: 'سكينة ونفس',
-    text: 'اطمئنانُ النفس يبدأ حين تكفّ عن ملاحقة الضجيج العاجل، وتخلو بصفحةٍ هادئةٍ تُعيد لقلبك ترتيبه.',
-    source: 'منهج السكينة في جِذر',
-    note: 'جرّب اليوم جلسة قراءة هادئة مدتها ١٠ دقائق بعيدًا عن إشعارات الهاتف.',
-  },
-  {
-    kind: 'وعي ومنهج',
-    text: 'القراءة ليست هواية لملء الفراغ؛ إنما هي وسيلة لإطالة عمرك المعنوي وفهم العالم بنظارة واعية.',
-    source: 'دليل الخروج من التيه',
-    note: 'قبل كل كتاب اسأل: لماذا أقرؤه؟ وما الأثر الذي أريده بعد إتمامه؟',
-  },
-  {
-    kind: 'فصاحة وبيان',
-    text: 'اللغة هي ذراع العقل؛ فبقدر رهافة لسانك العربي تلتقط المعاني الدقيقة في كل علمٍ تقرؤه.',
-    source: 'بوابة الذوق العربي',
-    note: 'اقرأ صفحتين بصوت مسموع أسبوعيًا من الأدب الفصيح لترى أثرها في سلاسة كلامك.',
-  },
-  {
-    kind: 'عالم الأفكار',
-    text: 'لا تنهض الأمم بتكديس الأشياء، بل حين تُصلح عالم أفكارها وتُميّز بين الفكرة الحية والفكرة الميتة.',
-    source: 'من روح فكر مالك بن نبي',
-    note: 'دوّن فائدة واحدة اليوم بأسلوبك الخاص؛ فالكتابة هي ما يثبّت الفكرة في العقل.',
-  },
-];
 
 export function TodayView() {
   const {
@@ -53,15 +22,77 @@ export function TodayView() {
     highlights,
     terms,
     stations,
+    addHighlight,
+    showToast,
     openReader,
     navigateTo,
   } = useJidhr();
   const [quizOpen, setQuizOpen] = useState(false);
-  const daySeed = new Date().getDate() % DAILY_GEMS.length;
-  const [gemIdx, setGemIdx] = useState(daySeed);
-  const dailyGem = DAILY_GEMS[gemIdx % DAILY_GEMS.length];
+  const [todayKey, setTodayKey] = useState(() => todayYmd());
+  const [gemIdx, setGemIdx] = useState(() => getDailyGemIndex());
+  const [savingGem, setSavingGem] = useState(false);
+  const [savedGemIds, setSavedGemIds] = useState<Record<string, boolean>>({});
+  const [posterOpen, setPosterOpen] = useState(false);
 
-  const today = todayYmd();
+  // Automatically roll to the new calendar day's Shadhra if the tab stays open across midnight
+  useEffect(() => {
+    const syncDate = () => {
+      const nowKey = todayYmd();
+      setTodayKey((prev) => {
+        if (prev !== nowKey) {
+          setGemIdx(getDailyGemIndex(new Date()));
+          return nowKey;
+        }
+        return prev;
+      });
+    };
+    const timer = window.setInterval(syncDate, 60_000);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') syncDate();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
+
+  const dailyGem = DAILY_GEMS[gemIdx % DAILY_GEMS.length];
+  const arabicDateLabel = formatArabicTodayDate();
+  const isGemSaved = Boolean(
+    savedGemIds[dailyGem.id] || highlights.some((h) => h.quote.trim() === dailyGem.text.trim())
+  );
+
+  const handleSaveDailyGem = async () => {
+    if (!user) {
+      showToast('سجّل دخولك مجانًا لحفظ شذرات اليوم وفوائدك في خزانتك المعرفية.');
+      openAuthModal('signin');
+      return;
+    }
+    if (isGemSaved || savingGem) return;
+    setSavingGem(true);
+    try {
+      const ok = await addHighlight({
+        bookId: dailyGem.bookId || 'B-00',
+        bookTitle: `شذرة اليوم · ${dailyGem.source}`,
+        page: 1,
+        printedPage: arabicDateLabel || '١',
+        quote: dailyGem.text,
+        note: dailyGem.note,
+        kind: 'quote',
+        color: 'gold',
+        conceptTag: dailyGem.kind,
+      });
+      if (ok) {
+        setSavedGemIds((prev) => ({ ...prev, [dailyGem.id]: true }));
+        showToast('حُفظت شذرة اليوم في خزانتك المعرفية.');
+      }
+    } finally {
+      setSavingGem(false);
+    }
+  };
+
+  const today = todayKey;
   const activePath = pathsById[effectivePrefs.activePathId] || catalog?.paths[0];
   const lastBook = (latestReadBookId && booksById[latestReadBookId]) ||
     (activePath && booksById[activePath.bookIds[0]]) ||
@@ -260,33 +291,79 @@ export function TodayView() {
 
       {/* 4. Balanced 2-Column Calm Ritual Row: Daily Gem + Mood Check-in */}
       <section className="calm-ritual-grid">
-        <div className="card daily-gem-card">
-          <div className="row-between" style={{ marginBottom: 8 }}>
-            <div className="row-wrap" style={{ gap: 8 }}>
+        <div className="card daily-gem-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div className="row-between" style={{ gap: 8 }}>
+            <div className="row-wrap" style={{ gap: 8, alignItems: 'center' }}>
               <span className="section-eyebrow" style={{ color: 'var(--accent)' }}>
                 <Feather size={13} /> شذرة اليوم · {dailyGem.kind}
               </span>
-              <span className="muted" style={{ fontSize: 12.5 }}>— {dailyGem.source}</span>
+              {arabicDateLabel && (
+                <span className="muted" style={{ fontSize: 12 }}>{arabicDateLabel}</span>
+              )}
             </div>
             <button
               type="button"
               className="btn btn-ghost"
-              style={{ minHeight: 40, fontSize: 12.5 }}
+              style={{ minHeight: 40, fontSize: 12.5, paddingInline: 10 }}
               onClick={() => setGemIdx((i) => (i + 1) % DAILY_GEMS.length)}
             >
               <RefreshCw size={14} /> شذرة أخرى
             </button>
           </div>
-          <div key={gemIdx} className="gem-fade-in">
-            <blockquote style={{ margin: '6px 0 10px', fontFamily: 'var(--font-book)', fontSize: 20, lineHeight: 1.75, color: 'var(--ink)' }}>
+
+          <div key={dailyGem.id} className="gem-fade-in">
+            <blockquote style={{ margin: '2px 0 8px', fontFamily: 'var(--font-book)', fontSize: 20, lineHeight: 1.75, color: 'var(--ink)' }}>
               «{dailyGem.text}»
             </blockquote>
+            <p className="muted" style={{ margin: '0 0 6px', fontSize: 12.5, fontWeight: 600 }}>— {dailyGem.source}</p>
             <p className="muted" style={{ margin: 0, fontSize: 13.5, lineHeight: 1.7 }}>{dailyGem.note}</p>
+          </div>
+
+          <div className="row-wrap" style={{ gap: 8, marginTop: 'auto', paddingTop: 6, borderTop: '1px solid var(--line)' }}>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              style={{ minHeight: 40, fontSize: 12.5, paddingInline: 10, color: isGemSaved ? 'var(--brand)' : undefined }}
+              onClick={handleSaveDailyGem}
+              disabled={savingGem}
+            >
+              {isGemSaved ? <Check size={14} /> : <Bookmark size={14} />}
+              {isGemSaved ? 'محفوظة بالخزانة' : 'احفظ في خزانتك'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              style={{ minHeight: 40, fontSize: 12.5, paddingInline: 10 }}
+              onClick={() => setPosterOpen(true)}
+            >
+              <ImageIcon size={14} /> بطاقة اقتباس
+            </button>
+            {dailyGem.bookId && booksById[dailyGem.bookId] && (
+              <button
+                type="button"
+                className="btn btn-ghost"
+                style={{ minHeight: 40, fontSize: 12.5, paddingInline: 10, marginInlineStart: 'auto' }}
+                onClick={() => openReader(dailyGem.bookId!, 1)}
+              >
+                <BookOpen size={14} /> افتح الكتاب
+              </button>
+            )}
           </div>
         </div>
 
         <MoodCheckinCard />
       </section>
+
+      {posterOpen && (
+        <QuotePosterModal
+          quote={dailyGem.text}
+          bookTitle={dailyGem.source}
+          author={dailyGem.kind}
+          printedPage={arabicDateLabel}
+          kicker="شذرة اليوم من جِذر"
+          onClose={() => setPosterOpen(false)}
+        />
+      )}
 
       {/* 5. Morning Highlights (Only shown once reader has highlights — zero empty noise!) */}
       {morningHighlights.length > 0 && (
