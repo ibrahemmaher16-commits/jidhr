@@ -2200,16 +2200,6 @@ dialog::backdrop {
   box-shadow: var(--shadow-md);
 }
 
-.path-companion-book-card {
-  border-style: solid;
-  border-color: color-mix(in srgb, var(--accent) 34%, var(--border));
-  background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface-2) 42%, var(--surface)));
-}
-
-.path-companion-book-card:hover {
-  border-color: var(--accent);
-}
-
 .path-book-cover-wrap {
   position: relative;
   flex: 0 0 auto;

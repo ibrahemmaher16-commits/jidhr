@@ -11,13 +11,16 @@ interface PathQuizModalProps {
 export function PathQuizModal({ onClose }: PathQuizModalProps) {
   const { pathsById, booksById, updatePreferences, openReader, showToast } = useJidhr();
   const [level, setLevel] = useState<'zero' | 'new' | 'mid' | 'adv' | null>(null);
-  const [goal, setGoal] = useState<'focus' | 'method' | 'lang' | 'thought' | 'usul' | null>(null);
+  const [goal, setGoal] = useState<'focus' | 'method' | 'lang' | 'thought' | 'history' | 'usul' | 'calm' | 'adab' | null>(null);
   const [dailyMin, setDailyMin] = useState<10 | 15 | 30 | 60 | null>(null);
 
   const ready = Boolean(level && goal && dailyMin);
 
   const recommendedPathId = (() => {
     if (level === 'zero' || goal === 'focus') return 'P0';
+    if (goal === 'calm') return 'P5';
+    if (goal === 'adab') return 'P6';
+    if (goal === 'history') return 'P7';
     if (goal === 'lang') return 'P2';
     if (goal === 'thought') return level === 'new' ? 'P1' : 'P3';
     if (goal === 'usul') return level === 'adv' ? 'P4' : 'P1';
@@ -69,8 +72,11 @@ export function PathQuizModal({ onClose }: PathQuizModalProps) {
             <div className="chip-row">
               <button type="button" className={`chip${goal === 'focus' ? ' active' : ''}`} onClick={() => setGoal('focus')}>كسر التشتّت وبناء عادة القراءة</button>
               <button type="button" className={`chip${goal === 'method' ? ' active' : ''}`} onClick={() => setGoal('method')}>ضبط البوصلة والمنهج وطلب العلم</button>
+              <button type="button" className={`chip${goal === 'calm' ? ' active' : ''}`} onClick={() => setGoal('calm')}>فقه النفس والسكينة والطمأنينة</button>
+              <button type="button" className={`chip${goal === 'history' ? ' active' : ''}`} onClick={() => setGoal('history')}>التاريخ والسيرة والوعي الحضاري</button>
+              <button type="button" className={`chip${goal === 'thought' ? ' active' : ''}`} onClick={() => setGoal('thought')}>الوعي الفكري والنقدي والاقتصاد</button>
               <button type="button" className={`chip${goal === 'lang' ? ' active' : ''}`} onClick={() => setGoal('lang')}>الذوق العربي وفقه اللغة</button>
-              <button type="button" className={`chip${goal === 'thought' ? ' active' : ''}`} onClick={() => setGoal('thought')}>الوعي الفكري والسنن</button>
+              <button type="button" className={`chip${goal === 'adab' ? ' active' : ''}`} onClick={() => setGoal('adab')}>الشعر والأدب وفصاحة اللسان</button>
               <button type="button" className={`chip${goal === 'usul' ? ' active' : ''}`} onClick={() => setGoal('usul')}>الأصول والتزكية والتمحيص</button>
             </div>
           </div>

@@ -140,7 +140,7 @@ export function TodayView() {
                 : 'مكتبةٌ منهجية للقارئ العربي لبناء الوعي والسكينة'}
             </h1>
             <p className="muted" style={{ maxWidth: 560, margin: '0 0 18px', fontSize: 15.5, lineHeight: 1.8 }}>
-              لمن يريد البدء من الصفر أو استعادة تركيزه: سبعة مسارات متدرّجة من الكتب الكاملة، مع تظليلٍ حيّ ومعجمٍ فوري ومراجعةٍ تُثبّت ما تقرأ.
+              لمن يريد البدء من الصفر أو استعادة تركيزه: ثمانية مسارات متدرّجة من الكتب الكاملة، مع تظليلٍ حيّ ومعجمٍ فوري ومراجعةٍ تُثبّت ما تقرأ.
             </p>
             <div className="row-wrap">
               {lastBook && (
@@ -156,7 +156,7 @@ export function TodayView() {
                 حدّد مسارك في ٦٠ ثانية
               </button>
               <button type="button" className="btn btn-secondary" onClick={() => navigateTo('paths')}>
-                استكشف المسارات السبعة
+                استكشف المسارات الثمانية
               </button>
               {!user && (
                 <button type="button" className="btn btn-ghost" onClick={() => openAuthModal('signup')}>

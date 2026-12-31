@@ -21,7 +21,7 @@ const RANKS: RankTier[] = [
 const CIRCLES = [
   { id: 'c1', label: 'القلب والمنهج', pathIds: ['P0', 'P1'], color: '#0F5132' },
   { id: 'c2', label: 'اللسان والأدب', pathIds: ['P2', 'P6'], color: '#8C5A2B' },
-  { id: 'c3', label: 'الفكر والسنن', pathIds: ['P3'], color: '#1E4B6E' },
+  { id: 'c3', label: 'الفكر والتاريخ والحضارة', pathIds: ['P3', 'P7'], color: '#1E4B6E' },
   { id: 'c4', label: 'الأصول والسكينة', pathIds: ['P4', 'P5'], color: '#6E2E42' },
 ];
 
